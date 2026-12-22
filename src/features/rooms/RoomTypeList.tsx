@@ -13,6 +13,8 @@ interface RoomTypeListProps {
   selectedId: string | null
   now: Date
   onSelect: (roomTypeId: string) => void
+  /** Rooms the form is asking for on the selected type; shown as already taken. */
+  requested?: { roomTypeId: string; rooms: number } | null
 }
 
 /**
@@ -20,7 +22,7 @@ interface RoomTypeListProps {
  * announcements all come from the browser. Unbookable types are `disabled` and
  * show the reason as visible text.
  */
-export function RoomTypeList({ rooms, selectedId, now, onSelect }: RoomTypeListProps) {
+export function RoomTypeList({ rooms, selectedId, now, onSelect, requested }: RoomTypeListProps) {
   return (
     <fieldset>
       <legend className="mb-2 font-medium">Room type</legend>
@@ -28,6 +30,8 @@ export function RoomTypeList({ rooms, selectedId, now, onSelect }: RoomTypeListP
         {rooms.map((room) => {
           const status = getRoomStatus(room, now)
           const disabled = status !== 'available'
+          const holding =
+            requested?.roomTypeId === room.roomTypeId ? Math.min(requested.rooms, room.remaining) : 0
           const inputId = `room-${room.roomTypeId}`
           return (
             <li key={room.roomTypeId}>
@@ -56,7 +60,9 @@ export function RoomTypeList({ rooms, selectedId, now, onSelect }: RoomTypeListP
                   </span>
                   <span className="block text-sm">Check-in: {formatTime(room.checkInAt)}</span>
                   <span className={`block text-sm ${disabled ? 'font-medium text-red-800' : ''}`}>
-                    {STATUS_TEXT[status](room)}
+                    {status === 'available' && holding > 0
+                      ? `${room.remaining - holding} ${room.remaining - holding === 1 ? 'room' : 'rooms'} left (${holding} selected by you)`
+                      : STATUS_TEXT[status](room)}
                   </span>
                 </span>
               </label>
