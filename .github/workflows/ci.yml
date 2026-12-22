@@ -1,0 +1,67 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# On a pull request, a newer push cancels the older run. Runs on main are never
+# cancelled, so every merge commit gets a full check.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  check:
+    name: Typecheck, lint, test and build (Node ${{ matrix.node }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        # Every Node line the "engines" field in package.json supports.
+        node: [22, 24, 26]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm test -- --run
+      - run: npm run build
+
+  docker:
+    name: Docker image builds and serves the app
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - run: docker build -t tdb-guesthouse .
+      - name: Start the container and check the pages
+        run: |
+          docker run -d --name app -p 8080:8080 tdb-guesthouse
+          for i in $(seq 1 30); do curl -fsS -o /dev/null http://localhost:8080/ && break; sleep 1; done
+          # Every app route serves the app (single-page fallback), including deep links.
+          for path in / /my-bookings /staff "/?gh=pamba&night=2026-12-23"; do
+            curl -fsS "http://localhost:8080$path" | grep -q '<div id="root">' || { echo "FAIL $path"; exit 1; }
+            echo "ok $path"
+          done
+          # Built files exist and are served with long-lived caching.
+          asset=$(curl -fsS http://localhost:8080/ | grep -oE '/assets/[^"]+\.js' | head -1)
+          curl -fsSI "http://localhost:8080$asset" | grep -qi 'cache-control: .*immutable'
+          echo "ok $asset"
+          # A missing file under /assets is a 404, not the app page.
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8080/assets/missing.js)" = 404
+          echo "ok missing asset is 404"
+          # Security headers.
+          curl -fsSI http://localhost:8080/ | grep -qi 'x-content-type-options: nosniff'
+          echo "ok security headers"
+      - name: Container logs
+        if: always()
+        run: docker logs app || true
