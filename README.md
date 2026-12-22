@@ -28,6 +28,15 @@ Failure rate of the mock API (default 20%): `VITE_MOCK_FAILURE_RATE=0 npm run de
 
 Each PR has a review comment and a response (a follow-up commit). Earlier drafts of the same work were opened against a `development` branch (#1 to #7) before the workflow was corrected; they were superseded by the PRs above and `main` only contains the PRs above.
 
+## Booking pass and staff check-in (enhancement)
+
+There are no accounts. After booking, each devotee gets a **booking pass**: a code like `KR7-4PM` and a QR code.
+
+- **Delivery:** the code is sent by SMS, and, if an email was given, the pass picture is emailed. The mock cannot really send messages. In `npm run dev` the **Outbox** page shows what would have been sent.
+- **Download:** "Download pass image" saves the pass as a PNG (QR, code, guest house, night, check-in time) to keep or print. The phone number is not printed on it.
+- **My bookings:** needs the code plus the last 4 digits of the phone. A wrong code and wrong digits get the same answer, and 5 wrong tries lock that code for 30 seconds.
+- **Staff** (`/staff`, demo PIN `2468`): find a pass by typing or scanning the code, then check the guest in. A pass works once, for tonight only, and a checked-in booking cannot be cancelled.
+
 ## Architecture
 
 ```
@@ -64,4 +73,4 @@ src/
 - Failed mutations are retried by the user, not automatically. Queries retry once.
 - Data lives in memory and resets on reload.
 - The Malayalam text is an AI draft and should be reviewed by a Malayalam speaker.
-- Test files run one at a time (`fileParallelism: false`) because parallel Vitest workers intermittently failed to start on the development machine.
+- Run the tests with the dev server stopped: on Windows, Vitest fails to start ("failed to find the runner") while `npm run dev` is running from the same folder. Test files also run one at a time (`fileParallelism: false`).

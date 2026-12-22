@@ -3,6 +3,7 @@ import { NavLink, Route, Routes } from 'react-router-dom'
 import { LanguageSwitch } from './components/LanguageSwitch'
 import { BookingPage } from './features/booking/BookingPage'
 import { MyBookingsPage } from './features/bookings/MyBookingsPage'
+import { OutboxPage } from './features/dev/OutboxPage'
 import { StaffPage } from './features/staff/StaffPage'
 
 const linkClass = ({ isActive }: { isActive: boolean }) =>
@@ -33,6 +34,11 @@ function App() {
           <NavLink to="/my-bookings" className={linkClass}>
             {t('nav.myBookings')}
           </NavLink>
+          {import.meta.env.DEV && (
+            <NavLink to="/outbox" className={linkClass}>
+              Outbox
+            </NavLink>
+          )}
           <NavLink to="/staff" className={linkClass}>
             {t('nav.staff')}
           </NavLink>
@@ -43,6 +49,7 @@ function App() {
           <Route path="/" element={<BookingPage />} />
           <Route path="/my-bookings" element={<MyBookingsPage />} />
           <Route path="/staff" element={<StaffPage />} />
+          {import.meta.env.DEV && <Route path="/outbox" element={<OutboxPage />} />}
         </Routes>
       </main>
     </div>

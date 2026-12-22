@@ -53,8 +53,13 @@
       "phoneInvalid": "Enter a valid 10-digit Indian mobile number, for example 9876543210.",
       "roomsRequired": "Enter how many rooms you need.",
       "roomsInvalid": "Rooms must be a whole number of at least 1.",
-      "roomsTooMany": "You can book at most {{max}} room(s) for this night."
-    }
+      "roomsTooMany": "You can book at most {{max}} room(s) for this night.",
+      "emailInvalid": "Enter a valid email address, or leave it empty."
+    },
+    "email": "Email (optional)",
+    "emailHint": "We will email your pass with the QR code as a picture.",
+    "sentSms": "The pass code was sent by SMS to {{phone}}.",
+    "sentEmail": "The pass picture was sent by email to {{email}}."
   },
   "errors": {
     "network": "The network request failed. Please check your connection and try again.",
@@ -89,7 +94,11 @@
     "qrTitle": "QR code for booking {{code}}",
     "codeValue": "Code: {{code}}",
     "checkedInBadge": "Checked in",
-    "checkedInAt": "Checked in at {{time}}"
+    "checkedInAt": "Checked in at {{time}}",
+    "download": "Download pass image",
+    "downloadError": "Could not save the picture. Please take a screenshot of the pass instead.",
+    "passGuest": "Guest: {{name}}",
+    "passShow": "Show this pass at the guest house."
   },
   "staff": {
     "heading": "Staff check-in",

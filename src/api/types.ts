@@ -22,6 +22,8 @@ export interface BookingRequest {
   name: string
   phone: string
   rooms: number
+  /** Optional. The pass is also emailed here. */
+  email?: string
   /**
    * Chosen by the client, one per intended booking. If the same key arrives
    * twice the server returns the first booking instead of creating another.
@@ -40,6 +42,7 @@ export interface Booking {
   roomTypeName: string
   name: string
   phone: string
+  email: string | null
   rooms: number
   status: BookingStatus
   /** Short code printed on the pass and encoded in its QR, like `KR7-4PM`. */
@@ -69,4 +72,16 @@ export class ApiError extends Error {
     this.name = 'ApiError'
     this.code = code
   }
+}
+
+/** A message the mock "server" sent to a devotee. The dev-only outbox page shows these. */
+export interface OutboxMessage {
+  id: string
+  channel: 'sms' | 'email'
+  to: string
+  subject: string | null
+  body: string
+  /** The pass picture attached to an email, as a data URL. */
+  attachmentUrl: string | null
+  sentAt: string
 }

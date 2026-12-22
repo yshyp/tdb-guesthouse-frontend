@@ -14,6 +14,12 @@ import { GuestHouseSelect, NightSelect } from '../rooms/Selectors'
 import { PassCard } from '../bookings/PassCard'
 import { BookingForm } from './BookingForm'
 
+/** `anil@example.com` becomes `a***@example.com`, so the screen does not show a whole address. */
+function maskEmail(email: string): string {
+  const [name = '', domain = ''] = email.split('@')
+  return `${name.slice(0, 1)}***@${domain}`
+}
+
 export function BookingPage() {
   const { t } = useTranslation()
   const locale = useLocale()
@@ -137,6 +143,12 @@ export function BookingPage() {
               })}
             </p>
             <PassCard booking={confirmed} showNote />
+            <p className="mt-2 text-sm">
+              {t('booking.sentSms', { phone: `••••••${confirmed.phone.slice(-4)}` })}
+            </p>
+            {confirmed.email && (
+              <p className="text-sm">{t('booking.sentEmail', { email: maskEmail(confirmed.email) })}</p>
+            )}
           </div>
         )}
       </div>

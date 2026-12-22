@@ -28,6 +28,7 @@ function seedBooking(overrides: Partial<Booking> = {}): Booking {
     roomTypeName: 'Deluxe Room',
     name: 'Anil Kumar',
     phone: '9876543210',
+    email: null,
     rooms: 2,
     status: 'confirmed',
     passCode: CODE,
