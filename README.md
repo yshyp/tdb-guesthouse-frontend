@@ -34,7 +34,7 @@ There are no accounts or passwords. After booking, each devotee gets a **booking
 
 - **Look:** white background, one purple brand colour, light grey borders, clear type and spacing, for a portal a temple board could run.
 - **Booking page:** two columns on desktop and one on phones. Room types are full-width cards with price, check-in time and rooms left. Rooms that can't be booked are greyed out with the reason in a soft amber box. The details panel shows a summary and the total (for example ₹1,500 × 2 = ₹3,000).
-- **Lightweight:** no images, no web fonts and no UI or icon library. About ten small inline SVG icons. Colours are set in one place (`src/index.css`), and shared styles live in `src/components/ui.ts`.
+- **Lightweight:** no images, no web fonts and no UI or icon library. Eight small inline SVG icons. Colours are set in one place (`src/index.css`), and shared styles live in `src/components/ui.ts`.
 
 ### Malayalam names from the API
 
