@@ -1,15 +1,13 @@
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ErrorMessage, Spinner } from '../../components/Feedback'
+import { ui } from '../../components/ui'
 import { clock } from '../../lib/clock'
 import { getErrorMessage } from '../../lib/errors'
 import { isValidPassCode, normalizePassCode } from '../../lib/passCode'
 import { BookingRow } from './BookingRow'
 import { useBooking, type PassCredentials } from './queries'
 import { useCancelBooking } from './useCancelBooking'
-
-const inputClass =
-  'w-full rounded-md border border-slate-400 bg-white px-3 py-2 focus:outline-2 focus:outline-offset-2 focus:outline-indigo-600'
 
 export function MyBookingsPage() {
   const { t } = useTranslation()
@@ -37,11 +35,12 @@ export function MyBookingsPage() {
 
   return (
     <div className="space-y-6">
-      <h2 className="text-xl font-semibold">{t('bookings.heading')}</h2>
-      <form onSubmit={handleSubmit} noValidate className="space-y-4">
-        <p className="text-sm text-slate-700">{t('bookings.lookupHint')}</p>
+      <h2 className={ui.pageTitle}>{t('bookings.heading')}</h2>
+      <form onSubmit={handleSubmit} noValidate className={`${ui.panel} max-w-2xl space-y-4 p-4 sm:p-5`}>
+        <p className="text-sm text-slate-600">{t('bookings.lookupHint')}</p>
+        <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_17rem]">
         <div>
-          <label htmlFor="lookup-code" className="mb-1 block font-medium">
+          <label htmlFor="lookup-code" className={ui.label}>
             {t('bookings.codeLabel')}
           </label>
           <input
@@ -54,19 +53,19 @@ export function MyBookingsPage() {
             onChange={(e) => setCodeInput(e.target.value)}
             aria-invalid={errors.code === true}
             aria-describedby={errors.code ? 'lookup-code-hint lookup-code-error' : 'lookup-code-hint'}
-            className={`${inputClass} font-mono uppercase tracking-widest`}
+            className={`${ui.input} font-mono uppercase tracking-widest`}
           />
-          <p id="lookup-code-hint" className="mt-1 text-sm text-slate-600">
+          <p id="lookup-code-hint" className={ui.hint}>
             {t('bookings.codeHint')}
           </p>
           {errors.code && (
-            <p id="lookup-code-error" className="mt-1 text-sm font-medium text-red-800">
+            <p id="lookup-code-error" className={ui.error}>
               {t('bookings.codeInvalid')}
             </p>
           )}
         </div>
         <div>
-          <label htmlFor="lookup-last4" className="mb-1 block font-medium">
+          <label htmlFor="lookup-last4" className={ui.label}>
             {t('bookings.last4Label')}
           </label>
           <input
@@ -79,18 +78,16 @@ export function MyBookingsPage() {
             onChange={(e) => setLast4Input(e.target.value.replace(/\D/g, ''))}
             aria-invalid={errors.last4 === true}
             aria-describedby={errors.last4 ? 'lookup-last4-error' : undefined}
-            className={`${inputClass} w-32`}
+            className={`${ui.input} tabular-nums tracking-widest`}
           />
           {errors.last4 && (
-            <p id="lookup-last4-error" className="mt-1 text-sm font-medium text-red-800">
+            <p id="lookup-last4-error" className={ui.error}>
               {t('bookings.last4Invalid')}
             </p>
           )}
         </div>
-        <button
-          type="submit"
-          className="rounded-md bg-indigo-700 px-4 py-2 font-medium text-white hover:bg-indigo-800"
-        >
+        </div>
+        <button type="submit" className={ui.buttonPrimary}>
           {t('bookings.find')}
         </button>
       </form>
@@ -108,7 +105,7 @@ export function MyBookingsPage() {
         />
       )}
       {bookingQuery.isSuccess && (
-        <ul>
+        <ul className="max-w-2xl">
           <BookingRow booking={bookingQuery.data} now={clock.now()} onCancel={(b) => cancel.mutate(b)} />
         </ul>
       )}

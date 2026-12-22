@@ -1,6 +1,7 @@
 import type { TFunction } from 'i18next'
 import type { Booking } from '../api/types'
 import { formatDateTime, formatNight } from './dates'
+import { pickText } from './localized'
 import { qrPath } from './qr'
 
 export const PASS_WIDTH = 600
@@ -18,8 +19,8 @@ function esc(text: string): string {
 export function buildPassSvg(booking: Booking, locale: string, t: TFunction): string {
   const { path, viewSize } = qrPath(booking.passCode)
   const lines = [
-    booking.guestHouseName,
-    `${formatNight(booking.date, locale)} · ${booking.roomTypeName} · ${t('bookings.rooms', { count: booking.rooms })}`,
+    pickText(booking.guestHouseName, locale).value,
+    `${formatNight(booking.date, locale)} · ${pickText(booking.roomTypeName, locale).value} · ${t('bookings.rooms', { count: booking.rooms })}`,
     t('rooms.checkIn', { time: formatDateTime(booking.checkInAt, locale) }),
     t('bookings.passGuest', { name: booking.name }),
   ]

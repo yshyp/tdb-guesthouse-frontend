@@ -1,13 +1,15 @@
 import { useTranslation } from 'react-i18next'
+import { AlertIcon } from './icons'
+import { ui } from './ui'
 
 /** Small shared components for the three non-happy states: loading, empty, error. */
 
 export function Spinner({ label }: { label: string }) {
   return (
-    <div role="status" className="flex items-center gap-2 py-4 text-slate-600">
+    <div role="status" className="flex items-center gap-2.5 py-6 text-sm text-slate-600">
       <span
         aria-hidden="true"
-        className="size-4 animate-spin rounded-full border-2 border-slate-300 border-t-slate-700"
+        className="size-4 animate-spin rounded-full border-2 border-slate-200 border-t-brand-700"
       />
       <span>{label}</span>
     </div>
@@ -29,15 +31,12 @@ export function ErrorMessage({ message, onRetry, live = true }: ErrorMessageProp
   return (
     <div
       role={live ? 'alert' : undefined}
-      className="flex flex-wrap items-center gap-3 rounded-md border border-red-300 bg-red-50 p-3 text-red-900"
+      className="flex flex-wrap items-start gap-3 rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800"
     >
-      <span>{message}</span>
+      <AlertIcon className="mt-0.5 size-4" />
+      <span className="min-w-0 flex-1">{message}</span>
       {onRetry && (
-        <button
-          type="button"
-          onClick={onRetry}
-          className="rounded border border-red-700 px-3 py-1 font-medium text-red-900 hover:bg-red-100"
-        >
+        <button type="button" onClick={onRetry} className={ui.buttonDanger}>
           {t('common.retry')}
         </button>
       )}
@@ -47,9 +46,9 @@ export function ErrorMessage({ message, onRetry, live = true }: ErrorMessageProp
 
 export function EmptyState({ title, hint }: { title: string; hint?: string }) {
   return (
-    <div className="rounded-md border border-dashed border-slate-300 p-6 text-center text-slate-600">
+    <div className="rounded-lg border border-dashed border-slate-300 bg-slate-50 px-6 py-8 text-center">
       <p className="font-medium text-slate-800">{title}</p>
-      {hint && <p className="mt-1 text-sm">{hint}</p>}
+      {hint && <p className="mt-1 text-sm text-slate-600">{hint}</p>}
     </div>
   )
 }

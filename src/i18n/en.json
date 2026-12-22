@@ -19,7 +19,7 @@
     "guestHouse": "Guest house",
     "night": "Night",
     "roomType": "Room type",
-    "pricePerNight": "₹{{price}} / night",
+    "pricePerNight": "{{price}} / night",
     "checkIn": "Check-in: {{time}}",
     "left_one": "{{count}} room left",
     "left_other": "{{count}} rooms left",
@@ -59,7 +59,12 @@
     "email": "Email (optional)",
     "emailHint": "We will email your pass with the QR code as a picture.",
     "sentSms": "The pass code was sent by SMS to {{phone}}.",
-    "sentEmail": "The pass picture was sent by email to {{email}}."
+    "sentEmail": "The pass picture was sent by email to {{email}}.",
+    "summary": "Booking summary",
+    "summaryRate": "Rate per night",
+    "total": "Total amount",
+    "totalNote": "For 1 night",
+    "selectPrompt": "Select an available room type to enter your details."
   },
   "errors": {
     "network": "The network request failed. Please check your connection and try again.",
@@ -113,5 +118,18 @@
     "done": "Checked in: {{id}}",
     "pinInvalid": "Enter the staff PIN.",
     "codeInvalid": "Enter the 6-character code from the pass."
+  },
+  "display": {
+    "button": "Display",
+    "title": "Display settings",
+    "textSize": "Text size",
+    "size": {
+      "normal": "Normal",
+      "large": "Large",
+      "largest": "Largest"
+    },
+    "highContrast": "High contrast",
+    "highContrastHint": "Darker text and stronger borders.",
+    "reset": "Reset to default"
   }
 }

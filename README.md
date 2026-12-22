@@ -73,4 +73,4 @@ src/
 - Failed mutations are retried by the user, not automatically. Queries retry once.
 - Data lives in memory and resets on reload.
 - The Malayalam text is an AI draft and should be reviewed by a Malayalam speaker.
-- Run the tests with the dev server stopped: on Windows, Vitest fails to start ("failed to find the runner") while `npm run dev` is running from the same folder. Test files also run one at a time (`fileParallelism: false`).
+- On Windows, Vitest sometimes fails to start every test file ("failed to find the runner"), most often while `npm run dev` runs from the same folder or just after it stops. The cause is not pinned down; stopping the dev server and running `npm test` again gets past it.

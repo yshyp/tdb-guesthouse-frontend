@@ -5,7 +5,11 @@ import { BrowserRouter } from 'react-router-dom'
 import './index.css'
 import './i18n'
 import App from './App.tsx'
+import { applyDisplaySettings, loadDisplaySettings } from './accessibility/displaySettings'
 import { createQueryClient } from './lib/queryClient'
+
+// Before the first render, so a saved text size or contrast never flashes in late.
+applyDisplaySettings(loadDisplaySettings())
 
 const queryClient = createQueryClient()
 

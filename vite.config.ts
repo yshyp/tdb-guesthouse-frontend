@@ -14,8 +14,5 @@ export default defineConfig({
     globals: true,
     setupFiles: ['./src/test/setup.ts'],
     css: false,
-    // Parallel workers intermittently fail to start on this machine ("failed to find the runner").
-    // The suite is small, so running files one at a time costs little.
-    fileParallelism: false,
   },
 })

@@ -1,7 +1,94 @@
 @import "tailwindcss";
 
+/*
+ * Design tokens. One purple "brand" scale (Tailwind's violet), so the primary
+ * colour is changed in one place. brand-700 on white is about 7:1 contrast (WCAG AAA for text).
+ */
+@theme {
+  --color-brand-50: #f5f3ff;
+  --color-brand-100: #ede9fe;
+  --color-brand-200: #ddd6fe;
+  --color-brand-300: #c4b5fd;
+  --color-brand-600: #7c3aed;
+  --color-brand-700: #6d28d9;
+  --color-brand-800: #5b21b6;
+  --color-brand-900: #4c1d95;
+
+  /* System fonts only: nothing to download, which keeps the page light on slow networks.
+     Malayalam falls back to the fonts that ship with Android, Windows and macOS. */
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Noto Sans Malayalam",
+    "Nirmala UI", "Malayalam Sangam MN", sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Consolas, "Liberation Mono", monospace;
+}
+
+@layer base {
+  html {
+    color-scheme: light;
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    @apply bg-white font-sans text-slate-900 antialiased;
+  }
+  /* Malayalam glyphs are taller; a little more line height stops them clipping. */
+  :lang(ml) {
+    line-height: 1.65;
+  }
+}
+
 /* One clear focus ring for everything a keyboard user can reach. */
 :focus-visible {
-  outline: 3px solid #4338ca;
+  outline: 2px solid var(--color-brand-700);
   outline-offset: 2px;
+}
+
+/*
+ * High contrast, chosen in the Display menu. Tailwind colours are CSS variables, so
+ * darkening them here changes every utility that uses them: grey text turns near-black
+ * and borders become clearly visible. Disabled cards keep a lighter border and grey
+ * fill, so they still look different from bookable ones.
+ */
+:root[data-contrast="high"] {
+  --color-slate-50: #f1f5f9;
+  --color-slate-200: #64748b;
+  --color-slate-300: #1e293b;
+  --color-slate-400: #1e293b;
+  --color-slate-500: #334155;
+  --color-slate-600: #0f172a;
+  --color-slate-700: #0f172a;
+  --color-slate-800: #000;
+  --color-slate-900: #000;
+  --color-brand-300: #4c1d95;
+  --color-brand-600: #4c1d95;
+  --color-brand-700: #4c1d95;
+  --color-brand-800: #2e1065;
+  --color-brand-900: #2e1065;
+  --color-emerald-200: #065f46;
+  --color-emerald-700: #064e3b;
+  --color-emerald-800: #022c22;
+  --color-emerald-900: #022c22;
+  --color-emerald-950: #022c22;
+  --color-amber-200: #92400e;
+  --color-amber-700: #78350f;
+  --color-amber-900: #451a03;
+  --color-red-200: #991b1b;
+  --color-red-300: #991b1b;
+  --color-red-600: #7f1d1d;
+  --color-red-700: #7f1d1d;
+  --color-red-800: #7f1d1d;
+}
+:root[data-contrast="high"] :focus-visible {
+  outline-width: 3px;
+  outline-color: #000;
+}
+:root[data-contrast="high"] main a {
+  text-decoration: underline;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
 }

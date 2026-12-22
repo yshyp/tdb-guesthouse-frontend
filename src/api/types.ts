@@ -1,13 +1,19 @@
+/** Text the server keeps in both languages, such as a guest house or room type name. */
+export interface LocalizedText {
+  en: string
+  ml: string
+}
+
 export interface GuestHouse {
   id: string
-  name: string
-  location: string
+  name: LocalizedText
+  location: LocalizedText
 }
 
 /** One room type on one night at one guest house, as the devotee sees it. */
 export interface RoomAvailability {
   roomTypeId: string
-  name: string
+  name: LocalizedText
   pricePerNight: number
   remaining: number
   /** ISO instant. After this moment the night can no longer be booked. */
@@ -36,10 +42,10 @@ export type BookingStatus = 'confirmed' | 'cancelled' | 'checkedIn'
 export interface Booking {
   id: string
   guestHouseId: string
-  guestHouseName: string
+  guestHouseName: LocalizedText
   date: string
   roomTypeId: string
-  roomTypeName: string
+  roomTypeName: LocalizedText
   name: string
   phone: string
   email: string | null

@@ -6,10 +6,10 @@ import { buildPassSvg, svgDataUrl } from './passImage'
 const booking: Booking = {
   id: 'BK-0001',
   guestHouseId: 'pamba',
-  guestHouseName: 'Pamba <Guest> & House',
+  guestHouseName: { en: 'Pamba <Guest> & House', ml: 'പമ്പ ഗസ്റ്റ് ഹൗസ്' },
   date: '2026-12-23',
   roomTypeId: 'deluxe',
-  roomTypeName: 'Deluxe Room',
+  roomTypeName: { en: 'Deluxe Room', ml: 'ഡീലക്സ് മുറി' },
   name: 'Anil "AK" Kumar',
   phone: '9876543210',
   email: null,
@@ -45,5 +45,11 @@ describe('buildPassSvg', () => {
 
   it('makes a data URL that browsers can show in an img tag', () => {
     expect(svgDataUrl('<svg/>')).toBe('data:image/svg+xml;charset=utf-8,%3Csvg%2F%3E')
+  })
+  it('uses the Malayalam names on a Malayalam pass', () => {
+    const svg = buildPassSvg(booking, 'ml-IN', i18n.getFixedT('ml'))
+    expect(svg).toContain('പമ്പ ഗസ്റ്റ് ഹൗസ്')
+    expect(svg).toContain('ഡീലക്സ് മുറി')
+    expect(svg).not.toContain('Deluxe Room')
   })
 })

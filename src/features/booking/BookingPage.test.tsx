@@ -91,6 +91,27 @@ describe('BookingPage', () => {
     expect(vi.mocked(passImage.downloadPassImage).mock.calls[0]?.[0].passCode).toMatch(/^[A-Z2-9]{3}-[A-Z2-9]{3}$/)
   })
 
+  it('shows prices in rupees and a booking summary with the total', async () => {
+    const user = await selectDeluxe()
+    expect(screen.getByText('₹1,500 / night')).toBeInTheDocument()
+    const summary = screen.getByRole('region', { name: 'Booking summary' })
+    expect(within(summary).getByText('Sannidhanam Guest House')).toBeInTheDocument()
+    expect(within(summary).getByText('₹1,500')).toBeInTheDocument() // 1 room by default
+
+    await user.click(screen.getByRole('button', { name: 'Increase rooms' }))
+    expect(within(summary).getByText('₹1,500 × 2')).toBeInTheDocument()
+    expect(within(summary).getByText('₹3,000')).toBeInTheDocument()
+
+    await user.clear(screen.getByLabelText('Number of rooms'))
+    expect(within(summary).getByText('—')).toBeInTheDocument()
+  })
+
+  it('asks the devotee to pick a room type before showing the form', async () => {
+    renderWithProviders(<BookingPage />)
+    expect(await screen.findByText(/Select an available room type/)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Book now' })).not.toBeInTheDocument()
+  })
+
   it('blocks submitting more rooms than remaining', async () => {
     const user = await selectDeluxe()
     await user.type(screen.getByLabelText('Full name'), 'Anil Kumar')
