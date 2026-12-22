@@ -1,6 +1,7 @@
 import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { createBooking } from '../../api/mockApi'
 import { addDays, toISTDateString } from '../../lib/dates'
 import { renderWithProviders, setupMockWorld, teardownMockWorld, TEST_NOW } from '../../test/testUtils'
 import { BookingPage } from './BookingPage'
@@ -68,5 +69,26 @@ describe('BookingPage', () => {
     const list = await screen.findByRole('group', { name: 'Room type' })
     await within(list).findAllByText(/check-in time has passed/i)
     for (const radio of within(list).getAllByRole('radio')) expect(radio).toBeDisabled()
+  })
+
+  it('refreshes the room list when the server says rooms ran out', async () => {
+    const user = await selectDeluxe()
+    // Someone else takes 7 of the 8 rooms after our list was loaded.
+    await createBooking({
+      guestHouseId: 'sannidhanam',
+      date: toISTDateString(TEST_NOW),
+      roomTypeId: 'deluxe',
+      name: 'Other Devotee',
+      phone: '9123456780',
+      rooms: 7,
+    })
+    await user.type(screen.getByLabelText('Full name'), 'Anil Kumar')
+    await user.type(screen.getByLabelText('Mobile number'), '9876543210')
+    await user.clear(screen.getByLabelText('Number of rooms'))
+    await user.type(screen.getByLabelText('Number of rooms'), '3')
+    await user.click(screen.getByRole('button', { name: 'Book now' }))
+
+    expect(await screen.findByText(/Fewer rooms are left now/)).toBeInTheDocument()
+    expect(await screen.findByText('1 room left')).toBeInTheDocument()
   })
 })
