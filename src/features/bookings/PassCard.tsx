@@ -1,7 +1,9 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { Booking } from '../../api/types'
+import { DownloadIcon } from '../../components/icons'
 import { QrCodeSvg } from '../../components/QrCodeSvg'
+import { ui } from '../../components/ui'
 import { useLocale } from '../../i18n/useLocale'
 import { downloadPassImage } from '../../lib/passImage'
 
@@ -27,30 +29,31 @@ export function PassCard({ booking, showNote = false }: { booking: Booking; show
   return (
     <section
       aria-labelledby={`pass-${booking.id}`}
-      className="mt-3 flex flex-wrap items-center gap-4 rounded-md border border-dashed border-indigo-400 bg-indigo-50 p-3"
+      className="mt-3 rounded-lg border border-slate-200 bg-white p-4 text-slate-900"
     >
-      <QrCodeSvg value={booking.passCode} size={112} title={t('bookings.qrTitle', { code: booking.passCode })} />
-      <div className="min-w-0 flex-1">
-        <h4 id={`pass-${booking.id}`} className="text-sm font-medium text-indigo-900">
-          {t('bookings.passTitle')}
-        </h4>
-        <p className="font-mono text-2xl font-bold tracking-widest" translate="no">
-          {booking.passCode}
-        </p>
-        {showNote && <p className="mt-1 text-sm text-slate-700">{t('bookings.passKeep')}</p>}
-        <button
-          type="button"
-          onClick={() => void handleDownload()}
-          className="mt-2 rounded-md border border-indigo-700 px-3 py-1.5 text-sm font-medium text-indigo-900 hover:bg-indigo-100"
-        >
-          {t('bookings.download')}
-        </button>
-        {downloadFailed && (
-          <p role="alert" className="mt-1 text-sm font-medium text-red-800">
-            {t('bookings.downloadError')}
+      <div className="flex items-center gap-4">
+        <div className="rounded-md border border-slate-200 p-1.5">
+          <QrCodeSvg value={booking.passCode} size={96} title={t('bookings.qrTitle', { code: booking.passCode })} />
+        </div>
+        <div className="min-w-0">
+          <h4 id={`pass-${booking.id}`} className="text-xs font-semibold tracking-wide text-slate-600 uppercase">
+            {t('bookings.passTitle')}
+          </h4>
+          <p className="mt-0.5 font-mono text-2xl font-bold tracking-widest text-slate-900" translate="no">
+            {booking.passCode}
           </p>
-        )}
+        </div>
       </div>
+      {showNote && <p className="mt-3 text-sm text-slate-600">{t('bookings.passKeep')}</p>}
+      <button type="button" onClick={() => void handleDownload()} className={`mt-3 ${ui.buttonSecondary}`}>
+        <DownloadIcon />
+        {t('bookings.download')}
+      </button>
+      {downloadFailed && (
+        <p role="alert" className="mt-1.5 text-sm font-medium text-red-700">
+          {t('bookings.downloadError')}
+        </p>
+      )}
     </section>
   )
 }

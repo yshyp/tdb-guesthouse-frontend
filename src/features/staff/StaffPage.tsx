@@ -5,16 +5,13 @@ import { checkInBooking, staffFindBooking, staffSignIn } from '../../api/mockApi
 import { DEMO_STAFF_PIN } from '../../api/config'
 import { ApiError, type Booking } from '../../api/types'
 import { ErrorMessage } from '../../components/Feedback'
+import { CheckCircleIcon } from '../../components/icons'
+import { ui } from '../../components/ui'
 import { useLocale } from '../../i18n/useLocale'
 import { formatDateTime, formatNight } from '../../lib/dates'
 import { getErrorMessage } from '../../lib/errors'
 import { isValidPassCode, normalizePassCode } from '../../lib/passCode'
 import { PassCard } from '../bookings/PassCard'
-
-const inputClass =
-  'w-full rounded-md border border-slate-400 bg-white px-3 py-2 focus:outline-2 focus:outline-offset-2 focus:outline-indigo-600'
-const primaryButton =
-  'rounded-md bg-indigo-700 px-4 py-2 font-medium text-white hover:bg-indigo-800 disabled:opacity-60'
 
 /**
  * Staff screen for the guest house desk. The session token lives only in this
@@ -92,7 +89,7 @@ export function StaffPage() {
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-xl font-semibold">{t('staff.heading')}</h2>
+        <h2 className={ui.pageTitle}>{t('staff.heading')}</h2>
         {token && (
           <button
             type="button"
@@ -101,7 +98,7 @@ export function StaffPage() {
               setBooking(null)
               setDone(null)
             }}
-            className="rounded-md border border-slate-400 px-3 py-1.5 font-medium hover:bg-slate-100"
+            className={ui.buttonSecondary}
           >
             {t('staff.signOut')}
           </button>
@@ -109,9 +106,9 @@ export function StaffPage() {
       </div>
 
       {!token ? (
-        <form onSubmit={handleSignIn} noValidate className="space-y-3">
+        <form onSubmit={handleSignIn} noValidate className={`${ui.panel} max-w-md space-y-4 p-4 sm:p-5`}>
           <div>
-            <label htmlFor="staff-pin" className="mb-1 block font-medium">
+            <label htmlFor="staff-pin" className={ui.label}>
               {t('staff.pinLabel')}
             </label>
             <input
@@ -121,21 +118,21 @@ export function StaffPage() {
               autoComplete="off"
               value={pin}
               onChange={(e) => setPin(e.target.value)}
-              className={`${inputClass} w-48`}
+              className={`${ui.input} max-w-xs`}
             />
             {import.meta.env.DEV && (
-              <p className="mt-1 text-sm text-slate-600">{t('staff.pinHint', { pin: DEMO_STAFF_PIN })}</p>
+              <p className={ui.hint}>{t('staff.pinHint', { pin: DEMO_STAFF_PIN })}</p>
             )}
           </div>
-          <button type="submit" disabled={signIn.isPending} aria-busy={signIn.isPending} className={primaryButton}>
+          <button type="submit" disabled={signIn.isPending} aria-busy={signIn.isPending} className={ui.buttonPrimary}>
             {t('staff.signIn')}
           </button>
         </form>
       ) : (
         <>
-          <form onSubmit={handleFind} noValidate className="space-y-3">
+          <form onSubmit={handleFind} noValidate className={`${ui.panel} max-w-2xl space-y-4 p-4 sm:p-5`}>
             <div>
-              <label htmlFor="staff-code" className="mb-1 block font-medium">
+              <label htmlFor="staff-code" className={ui.label}>
                 {t('staff.codeLabel')}
               </label>
               <input
@@ -149,22 +146,22 @@ export function StaffPage() {
                 onChange={(e) => setCode(e.target.value)}
                 aria-invalid={codeInvalid}
                 aria-describedby={codeInvalid ? 'staff-code-error' : undefined}
-                className={`${inputClass} font-mono uppercase tracking-widest`}
+                className={`${ui.input} font-mono uppercase tracking-widest`}
               />
               {codeInvalid && (
-                <p id="staff-code-error" className="mt-1 text-sm font-medium text-red-800">
+                <p id="staff-code-error" className={ui.error}>
                   {t('staff.codeInvalid')}
                 </p>
               )}
             </div>
-            <button type="submit" disabled={find.isPending} aria-busy={find.isPending} className={primaryButton}>
+            <button type="submit" disabled={find.isPending} aria-busy={find.isPending} className={ui.buttonPrimary}>
               {t('staff.find')}
             </button>
           </form>
 
           {booking && (
-            <div className="rounded-md border border-slate-300 bg-white p-4">
-              <p className="font-medium" lang="en">
+            <div className={`${ui.panel} max-w-2xl p-4 sm:p-5`}>
+              <p className="font-semibold text-slate-900" lang="en">
                 {booking.guestHouseName}
               </p>
               <p className="text-sm text-slate-700">
@@ -176,7 +173,7 @@ export function StaffPage() {
               </p>
               <PassCard booking={booking} />
               {booking.checkedInAt && (
-                <p className="mt-2 text-sm font-medium text-indigo-900">
+                <p className="mt-3 text-sm font-medium text-brand-800">
                   {t('bookings.checkedInAt', { time: formatDateTime(booking.checkedInAt, locale) })}
                 </p>
               )}
@@ -186,7 +183,7 @@ export function StaffPage() {
                   onClick={() => checkIn.mutate(booking.passCode)}
                   disabled={checkIn.isPending}
                   aria-busy={checkIn.isPending}
-                  className={`mt-3 ${primaryButton}`}
+                  className={`mt-3 ${ui.buttonPrimary}`}
                 >
                   {t('staff.checkIn')}
                 </button>
@@ -199,7 +196,8 @@ export function StaffPage() {
       {/* Permanent live regions, so results and errors are announced. */}
       <div role="status">
         {done && (
-          <p className="rounded-md border border-green-700 bg-green-50 p-3 font-medium text-green-900">
+          <p className="flex max-w-2xl items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm font-medium text-emerald-900">
+            <CheckCircleIcon className="size-5 text-emerald-700" />
             {t('staff.done', { id: done.id })}
           </p>
         )}
