@@ -115,6 +115,30 @@ describe('My bookings', () => {
     expect(screen.queryByText('Cancelled')).not.toBeInTheDocument()
   })
 
+  it('a failed cancel does not undo another cancel that is still waiting', async () => {
+    seedBooking({ date: tomorrow })
+    seedBooking({ date: addDays(tonight, 2), checkInAt: `${addDays(tonight, 2)}T08:30:00.000Z` })
+    const real = await vi.importActual<typeof mockApi>('../../api/mockApi')
+    const gate: { release: () => void } = { release: () => {} }
+    vi.mocked(mockApi.cancelBooking).mockImplementation(async (id) => {
+      if (id === 'BK-0001') throw new ApiError('NETWORK', 'The network request failed.')
+      await new Promise<void>((r) => (gate.release = r)) // BK-0002 stays pending
+      return real.cancelBooking(id)
+    })
+    const user = await lookUp()
+    const buttons = await screen.findAllByRole('button', { name: 'Cancel booking' })
+
+    await user.click(buttons[1]!) // BK-0002: pending
+    await user.click(screen.getAllByRole('button', { name: 'Cancel booking' })[0]!) // BK-0001: fails
+
+    expect(await screen.findByRole('alert')).toBeInTheDocument()
+    // BK-0001 is back to Confirmed, BK-0002 is still shown as Cancelled.
+    const rows = screen.getAllByRole('listitem')
+    expect(within(rows[0]!).getByText('Confirmed')).toBeInTheDocument()
+    expect(within(rows[1]!).getByText('Cancelled')).toBeInTheDocument()
+    gate.release()
+  })
+
   it('has no cancel button once check-in has passed, and says why', async () => {
     seedBooking({ date: tonight, checkInAt: '2026-12-22T03:00:00.000Z' }) // 08:30 IST; the test clock says 09:30 IST
     await lookUp()
