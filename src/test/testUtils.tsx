@@ -1,6 +1,7 @@
 import { QueryClientProvider } from '@tanstack/react-query'
 import { render } from '@testing-library/react'
 import type { ReactElement } from 'react'
+import { MemoryRouter } from 'react-router-dom'
 import { configureMockApi, resetMockApiConfig } from '../api/config'
 import { resetDb } from '../api/mockDb'
 import { setClock } from '../lib/clock'
@@ -21,7 +22,11 @@ export function teardownMockWorld(): void {
   resetMockApiConfig()
 }
 
-export function renderWithProviders(ui: ReactElement) {
+export function renderWithProviders(ui: ReactElement, initialUrl = '/') {
   const client = createQueryClient({ retry: false })
-  return render(<QueryClientProvider client={client}>{ui}</QueryClientProvider>)
+  return render(
+    <QueryClientProvider client={client}>
+      <MemoryRouter initialEntries={[initialUrl]}>{ui}</MemoryRouter>
+    </QueryClientProvider>,
+  )
 }
