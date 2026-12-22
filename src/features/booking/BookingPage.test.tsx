@@ -61,6 +61,24 @@ describe('BookingPage', () => {
     expect(screen.getByText('8 rooms left')).toBeInTheDocument()
   })
 
+  it('the + and - buttons change the number of rooms by exactly one', async () => {
+    const user = await selectDeluxe()
+    const rooms = screen.getByLabelText('Number of rooms')
+    await user.click(screen.getByRole('button', { name: 'Increase rooms' }))
+    expect(rooms).toHaveValue('2')
+    await user.click(screen.getByRole('button', { name: 'Increase rooms' }))
+    expect(rooms).toHaveValue('3')
+    await user.click(screen.getByRole('button', { name: 'Decrease rooms' }))
+    expect(rooms).toHaveValue('2')
+  })
+
+  it('stops the + button at the most rooms allowed', async () => {
+    const user = await selectDeluxe() // 8 left
+    const rooms = screen.getByLabelText('Number of rooms')
+    for (let i = 0; i < 12; i++) await user.click(screen.getByRole('button', { name: 'Increase rooms' }))
+    expect(rooms).toHaveValue('8')
+  })
+
   it('disables sold-out room types and shows why', async () => {
     const user = userEvent.setup()
     renderWithProviders(<BookingPage />)

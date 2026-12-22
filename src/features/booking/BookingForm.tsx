@@ -75,8 +75,16 @@ export function BookingForm({ guestHouseId, date, room, onRoomsChange }: Booking
   useEffect(() => {
     const rooms = Number(values.rooms)
     onRoomsChange(values.rooms.trim() !== '' && Number.isInteger(rooms) && rooms > 0 ? rooms : 0)
-    return () => onRoomsChange(0)
   }, [values.rooms, onRoomsChange])
+  useEffect(() => () => onRoomsChange(0), [onRoomsChange])
+
+  /** One click is exactly one room, kept between 1 and the most this night allows. */
+  function stepRooms(delta: number) {
+    const current = Number(values.rooms)
+    const base = Number.isInteger(current) && current > 0 ? current : 0
+    const next = Math.min(Math.max(base + delta, 1), maxBookable(room.remaining))
+    update('rooms', String(next))
+  }
 
   function update(field: keyof BookingFormValues, value: string) {
     setValues((prev) => ({ ...prev, [field]: value }))
@@ -160,15 +168,32 @@ export function BookingForm({ guestHouseId, date, room, onRoomsChange }: Booking
           hint={`${room.remaining} left, up to ${maxBookable(room.remaining)} per booking`}
         >
           {(a11y) => (
-            <input
-              {...a11y}
-              type="number"
-              min={1}
-              max={maxBookable(room.remaining)}
-              className={inputClass}
-              value={values.rooms}
-              onChange={(e) => update('rooms', e.target.value)}
-            />
+            <div className="flex gap-2">
+              <button
+                type="button"
+                aria-label="Decrease rooms"
+                onClick={() => stepRooms(-1)}
+                className="w-11 rounded-md border border-slate-400 bg-white text-lg font-medium hover:bg-slate-100"
+              >
+                −
+              </button>
+              <input
+                {...a11y}
+                type="text"
+                inputMode="numeric"
+                className={`${inputClass} text-center`}
+                value={values.rooms}
+                onChange={(e) => update('rooms', e.target.value.replace(/\D/g, ''))}
+              />
+              <button
+                type="button"
+                aria-label="Increase rooms"
+                onClick={() => stepRooms(1)}
+                className="w-11 rounded-md border border-slate-400 bg-white text-lg font-medium hover:bg-slate-100"
+              >
+                +
+              </button>
+            </div>
           )}
         </Field>
 
