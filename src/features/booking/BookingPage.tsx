@@ -16,6 +16,7 @@ export function BookingPage() {
   const [guestHouseChoice, setGuestHouseChoice] = useState<string | null>(null)
   const [night, setNight] = useState(toISTDateString(now))
   const [roomTypeId, setRoomTypeId] = useState<string | null>(null)
+  const [requestedRooms, setRequestedRooms] = useState(0)
 
   const guestHouses = guestHousesQuery.data ?? []
   const guestHouseId = guestHouseChoice ?? guestHouses[0]?.id
@@ -64,11 +65,13 @@ export function BookingPage() {
         <EmptyState title="No rooms for this night" hint="Try another night or guest house." />
       )}
       {roomsQuery.isSuccess && roomsQuery.data.length > 0 && (
-        <RoomTypeList rooms={roomsQuery.data} selectedId={selectedRoom?.roomTypeId ?? null} now={now} onSelect={setRoomTypeId} />
+        <RoomTypeList rooms={roomsQuery.data} selectedId={selectedRoom?.roomTypeId ?? null} now={now} onSelect={setRoomTypeId}
+          requested={selectedRoom ? { roomTypeId: selectedRoom.roomTypeId, rooms: requestedRooms } : null}
+        />
       )}
 
       {selectedRoom && guestHouseId && (
-        <BookingForm key={`${guestHouseId}|${night}|${selectedRoom.roomTypeId}`} guestHouseId={guestHouseId} date={night} room={selectedRoom} />
+        <BookingForm key={`${guestHouseId}|${night}|${selectedRoom.roomTypeId}`} guestHouseId={guestHouseId} date={night} room={selectedRoom} onRoomsChange={setRequestedRooms} />
       )}
     </div>
   )

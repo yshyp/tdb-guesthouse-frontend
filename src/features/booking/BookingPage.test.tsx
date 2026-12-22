@@ -31,6 +31,8 @@ describe('BookingPage', () => {
     await user.type(screen.getByLabelText('Mobile number'), '9876543210')
     await user.clear(screen.getByLabelText('Number of rooms'))
     await user.type(screen.getByLabelText('Number of rooms'), '2')
+    // Live: the count already shows the 2 rooms as taken, before we submit.
+    expect(screen.getByText('6 rooms left (2 selected by you)')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Book now' }))
 
     expect(await screen.findByText(/Booking confirmed: BK-0001/)).toBeInTheDocument()
@@ -47,6 +49,15 @@ describe('BookingPage', () => {
 
     expect(await screen.findByText(/at most 8 room/i)).toBeInTheDocument()
     expect(screen.queryByText(/Booking confirmed/)).not.toBeInTheDocument()
+  })
+
+  it('shows the count going down live as the number of rooms changes', async () => {
+    const user = await selectDeluxe()
+    expect(screen.getByText('7 rooms left (1 selected by you)')).toBeInTheDocument()
+    await user.clear(screen.getByLabelText('Number of rooms'))
+    await user.type(screen.getByLabelText('Number of rooms'), '5')
+    expect(screen.getByText('3 rooms left (5 selected by you)')).toBeInTheDocument()
+    await user.clear(screen.getByLabelText('Number of rooms'))
     expect(screen.getByText('8 rooms left')).toBeInTheDocument()
   })
 
@@ -89,6 +100,6 @@ describe('BookingPage', () => {
     await user.click(screen.getByRole('button', { name: 'Book now' }))
 
     expect(await screen.findByText(/Fewer rooms are left now/)).toBeInTheDocument()
-    expect(await screen.findByText('1 room left')).toBeInTheDocument()
+    expect(await screen.findByText(/1 left, up to 1 per booking/)).toBeInTheDocument()
   })
 })

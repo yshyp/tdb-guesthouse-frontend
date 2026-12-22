@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import type { Booking, RoomAvailability } from '../../api/types'
 import { ErrorMessage } from '../../components/Feedback'
 import { formatNight } from '../../lib/dates'
@@ -61,13 +61,22 @@ interface BookingFormProps {
   guestHouseId: string
   date: string
   room: RoomAvailability
+  /** Reports how many rooms the form currently asks for (0 when the value is not a whole number). */
+  onRoomsChange: (rooms: number) => void
 }
 
-export function BookingForm({ guestHouseId, date, room }: BookingFormProps) {
+export function BookingForm({ guestHouseId, date, room, onRoomsChange }: BookingFormProps) {
   const [values, setValues] = useState<BookingFormValues>({ name: '', phone: '', rooms: '1' })
   const [errors, setErrors] = useState<BookingFormErrors>({})
   const [confirmed, setConfirmed] = useState<Booking | null>(null)
   const mutation = useCreateBooking()
+
+  // Tell the room list what is being requested, so it can show the count going down live.
+  useEffect(() => {
+    const rooms = Number(values.rooms)
+    onRoomsChange(values.rooms.trim() !== '' && Number.isInteger(rooms) && rooms > 0 ? rooms : 0)
+    return () => onRoomsChange(0)
+  }, [values.rooms, onRoomsChange])
 
   function update(field: keyof BookingFormValues, value: string) {
     setValues((prev) => ({ ...prev, [field]: value }))
@@ -91,7 +100,7 @@ export function BookingForm({ guestHouseId, date, room }: BookingFormProps) {
       {
         onSuccess: (booking) => {
           setConfirmed(booking)
-          setValues({ name: '', phone: '', rooms: '1' })
+          setValues({ name: '', phone: '', rooms: '' })
         },
       },
     )
