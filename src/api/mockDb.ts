@@ -1,11 +1,11 @@
 import { clock } from '../lib/clock'
 import { getNights, istInstant } from '../lib/dates'
-import type { Booking, GuestHouse, OutboxMessage } from './types'
+import type { Booking, GuestHouse, LocalizedText, OutboxMessage } from './types'
 
 /** Inventory of one room type on one night. `remaining` is the mutable part. */
 export interface NightRoom {
   roomTypeId: string
-  name: string
+  name: LocalizedText
   pricePerNight: number
   total: number
   remaining: number
@@ -30,7 +30,7 @@ export interface Db {
 
 interface RoomTypeDef {
   id: string
-  name: string
+  name: LocalizedText
   pricePerNight: number
   total: number
 }
@@ -39,34 +39,42 @@ interface GuestHouseDef extends GuestHouse {
   roomTypes: RoomTypeDef[]
 }
 
+// Malayalam names are drafts and need checking by a native reader.
+const ROOM_NAMES = {
+  standard: { en: 'Standard Room', ml: 'സ്റ്റാൻഡേർഡ് മുറി' },
+  deluxe: { en: 'Deluxe Room', ml: 'ഡീലക്സ് മുറി' },
+  dorm: { en: 'Dormitory Bed', ml: 'ഡോർമിറ്ററി കിടക്ക' },
+  family: { en: 'Family Room', ml: 'ഫാമിലി മുറി' },
+} satisfies Record<string, LocalizedText>
+
 const DEFINITIONS: GuestHouseDef[] = [
   {
     id: 'sannidhanam',
-    name: 'Sannidhanam Guest House',
-    location: 'Sannidhanam',
+    name: { en: 'Sannidhanam Guest House', ml: 'സന്നിധാനം ഗസ്റ്റ് ഹൗസ്' },
+    location: { en: 'Sannidhanam', ml: 'സന്നിധാനം' },
     roomTypes: [
-      { id: 'standard', name: 'Standard Room', pricePerNight: 800, total: 10 },
-      { id: 'deluxe', name: 'Deluxe Room', pricePerNight: 1500, total: 8 },
-      { id: 'dorm', name: 'Dormitory Bed', pricePerNight: 300, total: 20 },
+      { id: 'standard', name: ROOM_NAMES.standard, pricePerNight: 800, total: 10 },
+      { id: 'deluxe', name: ROOM_NAMES.deluxe, pricePerNight: 1500, total: 8 },
+      { id: 'dorm', name: ROOM_NAMES.dorm, pricePerNight: 300, total: 20 },
     ],
   },
   {
     id: 'pamba',
-    name: 'Pamba Guest House',
-    location: 'Pamba',
+    name: { en: 'Pamba Guest House', ml: 'പമ്പ ഗസ്റ്റ് ഹൗസ്' },
+    location: { en: 'Pamba', ml: 'പമ്പ' },
     roomTypes: [
-      { id: 'standard', name: 'Standard Room', pricePerNight: 700, total: 12 },
-      { id: 'deluxe', name: 'Deluxe Room', pricePerNight: 1300, total: 6 },
-      { id: 'dorm', name: 'Dormitory Bed', pricePerNight: 250, total: 24 },
+      { id: 'standard', name: ROOM_NAMES.standard, pricePerNight: 700, total: 12 },
+      { id: 'deluxe', name: ROOM_NAMES.deluxe, pricePerNight: 1300, total: 6 },
+      { id: 'dorm', name: ROOM_NAMES.dorm, pricePerNight: 250, total: 24 },
     ],
   },
   {
     id: 'nilakkal',
-    name: 'Nilakkal Guest House',
-    location: 'Nilakkal',
+    name: { en: 'Nilakkal Guest House', ml: 'നിലയ്ക്കൽ ഗസ്റ്റ് ഹൗസ്' },
+    location: { en: 'Nilakkal', ml: 'നിലയ്ക്കൽ' },
     roomTypes: [
-      { id: 'standard', name: 'Standard Room', pricePerNight: 600, total: 15 },
-      { id: 'family', name: 'Family Room', pricePerNight: 1100, total: 5 },
+      { id: 'standard', name: ROOM_NAMES.standard, pricePerNight: 600, total: 15 },
+      { id: 'family', name: ROOM_NAMES.family, pricePerNight: 1100, total: 5 },
     ],
   },
 ]

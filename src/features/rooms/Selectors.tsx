@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import type { GuestHouse } from '../../api/types'
 import { ui } from '../../components/ui'
-import { useLocale } from '../../i18n/useLocale'
+import { useLocale, usePickText } from '../../i18n/useLocale'
 import { formatNight } from '../../lib/dates'
 
 interface GuestHouseSelectProps {
@@ -12,17 +12,21 @@ interface GuestHouseSelectProps {
 
 export function GuestHouseSelect({ guestHouses, value, onChange }: GuestHouseSelectProps) {
   const { t } = useTranslation()
+  const pick = usePickText()
   return (
     <div>
       <label htmlFor="guest-house" className={ui.label}>
         {t('rooms.guestHouse')}
       </label>
       <select id="guest-house" className={ui.input} value={value} onChange={(e) => onChange(e.target.value)}>
-        {guestHouses.map((g) => (
-          <option key={g.id} value={g.id} lang="en">
-            {g.name}
-          </option>
-        ))}
+        {guestHouses.map((g) => {
+          const name = pick(g.name)
+          return (
+            <option key={g.id} value={g.id} lang={name.lang}>
+              {name.value}
+            </option>
+          )
+        })}
       </select>
     </div>
   )

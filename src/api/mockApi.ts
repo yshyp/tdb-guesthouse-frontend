@@ -121,7 +121,7 @@ function deliverPass(booking: Booking, now: Date): void {
       channel: 'email',
       to: booking.email,
       subject: `Your booking pass ${booking.passCode}`,
-      body: `Hello ${booking.name},\n\nYour booking ${booking.id} at ${booking.guestHouseName} is confirmed. Your pass is attached as a picture. Show the QR code, or tell the staff the code ${booking.passCode}, when you arrive.`,
+      body: `Hello ${booking.name},\n\nYour booking ${booking.id} at ${booking.guestHouseName.en} is confirmed. Your pass is attached as a picture. Show the QR code, or tell the staff the code ${booking.passCode}, when you arrive.`,
       attachmentUrl: svgDataUrl(buildPassSvg(booking, 'en-IN', t)),
       sentAt,
     })

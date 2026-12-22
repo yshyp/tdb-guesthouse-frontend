@@ -114,11 +114,19 @@ describe('Malayalam', () => {
     expect(screen.getByLabelText('മുറികളുടെ എണ്ണം')).toBeInTheDocument()
   })
 
-  it('marks API-provided English names with lang="en" so they are read correctly', async () => {
+  it('shows guest house and room names from the API in Malayalam, marked as Malayalam', async () => {
     const user = userEvent.setup()
     renderWithProviders(<App />)
     await user.selectOptions(await screen.findByLabelText('Language'), 'ml')
     const group = await screen.findByRole('group', { name: 'മുറിയുടെ തരം' })
+    expect(within(group).getByText('സ്റ്റാൻഡേർഡ് മുറി')).toHaveAttribute('lang', 'ml')
+    expect(within(group).queryByText('Standard Room')).not.toBeInTheDocument()
+    expect(screen.getByRole('option', { name: 'സന്നിധാനം ഗസ്റ്റ് ഹൗസ്' })).toHaveAttribute('lang', 'ml')
+  })
+
+  it('shows the English names, marked as English, in English', async () => {
+    renderWithProviders(<App />)
+    const group = await screen.findByRole('group', { name: 'Room type' })
     expect(within(group).getByText('Standard Room')).toHaveAttribute('lang', 'en')
     expect(screen.getByRole('option', { name: 'Sannidhanam Guest House' })).toHaveAttribute('lang', 'en')
   })

@@ -17,7 +17,7 @@ const tonight = toISTDateString(TEST_NOW)
 const tomorrow = addDays(tonight, 1)
 
 function room(name: string): RoomAvailability {
-  return { roomTypeId: name, name, pricePerNight: 100, remaining: 3, checkInAt: '2099-01-01T08:30:00Z' }
+  return { roomTypeId: name, name: { en: name, ml: name }, pricePerNight: 100, remaining: 3, checkInAt: '2099-01-01T08:30:00Z' }
 }
 
 function deferred<T>() {

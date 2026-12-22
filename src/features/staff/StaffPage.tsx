@@ -6,6 +6,7 @@ import { DEMO_STAFF_PIN } from '../../api/config'
 import { ApiError, type Booking } from '../../api/types'
 import { ErrorMessage } from '../../components/Feedback'
 import { CheckCircleIcon } from '../../components/icons'
+import { LocalizedName } from '../../components/LocalizedName'
 import { ui } from '../../components/ui'
 import { useLocale } from '../../i18n/useLocale'
 import { formatDateTime, formatNight } from '../../lib/dates'
@@ -161,11 +162,11 @@ export function StaffPage() {
 
           {booking && (
             <div className={`${ui.panel} max-w-2xl p-4 sm:p-5`}>
-              <p className="font-semibold text-slate-900" lang="en">
-                {booking.guestHouseName}
+              <p className="font-semibold text-slate-900">
+                <LocalizedName text={booking.guestHouseName} />
               </p>
               <p className="text-sm text-slate-700">
-                {formatNight(booking.date, locale)} · <span lang="en">{booking.roomTypeName}</span> ·{' '}
+                {formatNight(booking.date, locale)} · <LocalizedName text={booking.roomTypeName} /> ·{' '}
                 {t('bookings.rooms', { count: booking.rooms })}
               </p>
               <p className="text-sm text-slate-700">

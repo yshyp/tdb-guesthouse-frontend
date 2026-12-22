@@ -5,7 +5,7 @@ import type { Booking } from '../../api/types'
 import { EmptyState, ErrorMessage, Spinner } from '../../components/Feedback'
 import { CheckCircleIcon } from '../../components/icons'
 import { ui } from '../../components/ui'
-import { useLocale } from '../../i18n/useLocale'
+import { useLocale, usePickText } from '../../i18n/useLocale'
 import { clock } from '../../lib/clock'
 import { formatNight, getNights, toISTDateString } from '../../lib/dates'
 import { getErrorMessage } from '../../lib/errors'
@@ -25,6 +25,7 @@ function maskEmail(email: string): string {
 export function BookingPage() {
   const { t } = useTranslation()
   const locale = useLocale()
+  const pick = usePickText()
   const now = clock.now()
   const nights = getNights(now)
   const guestHousesQuery = useGuestHouses()
@@ -84,7 +85,7 @@ export function BookingPage() {
     )
   }
 
-  const guestHouseName = guestHouses.find((g) => g.id === guestHouseId)?.name ?? ''
+  const guestHouseName = guestHouses.find((g) => g.id === guestHouseId)?.name ?? { en: '', ml: '' }
 
   return (
     <div className="space-y-6">
@@ -150,8 +151,8 @@ export function BookingPage() {
                 <p className="mt-1">
                   {t('booking.confirmedDetail', {
                     rooms: confirmed.rooms,
-                    room: confirmed.roomTypeName,
-                    guestHouse: confirmed.guestHouseName,
+                    room: pick(confirmed.roomTypeName).value,
+                    guestHouse: pick(confirmed.guestHouseName).value,
                     date: formatNight(confirmed.date, locale),
                   })}
                 </p>

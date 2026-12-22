@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { Booking, BookingRequest, RoomAvailability } from '../../api/types'
+import type { Booking, BookingRequest, LocalizedText, RoomAvailability } from '../../api/types'
 import { ErrorMessage } from '../../components/Feedback'
 import { AlertIcon } from '../../components/icons'
+import { LocalizedName } from '../../components/LocalizedName'
 import { ui } from '../../components/ui'
-import { useLocale } from '../../i18n/useLocale'
+import { useLocale, usePickText } from '../../i18n/useLocale'
 import { formatNight } from '../../lib/dates'
 import { newIdempotencyKey } from '../../lib/idempotency'
 import { getErrorMessage } from '../../lib/errors'
@@ -56,7 +57,7 @@ const stepButton =
 interface BookingFormProps {
   guestHouseId: string
   /** Shown in the booking summary. */
-  guestHouseName: string
+  guestHouseName: LocalizedText
   date: string
   room: RoomAvailability
   /** Called with the confirmed booking after a successful submit. */
@@ -68,6 +69,7 @@ interface BookingFormProps {
 export function BookingForm({ guestHouseId, guestHouseName, date, room, onBooked, onRoomsChange }: BookingFormProps) {
   const { t } = useTranslation()
   const locale = useLocale()
+  const pick = usePickText()
   const [values, setValues] = useState<BookingFormValues>({ name: '', phone: '', email: '', rooms: '1' })
   const [errors, setErrors] = useState<BookingFormErrors>({})
   const mutation = useCreateBooking()
@@ -152,7 +154,7 @@ export function BookingForm({ guestHouseId, guestHouseName, date, room, onBooked
   return (
     <form onSubmit={handleSubmit} noValidate className={`${ui.panel} divide-y divide-slate-200`}>
       <div className="p-4 sm:p-5">
-        <h3 className="text-base font-semibold text-slate-900">{t('booking.formTitle', { room: room.name })}</h3>
+        <h3 className="text-base font-semibold text-slate-900">{t('booking.formTitle', { room: pick(room.name).value })}</h3>
       </div>
 
       <div className="space-y-4 p-4 sm:p-5">
@@ -230,8 +232,8 @@ export function BookingForm({ guestHouseId, guestHouseName, date, room, onBooked
         <dl className="text-slate-700">
           <div className={summaryRow}>
             <dt>{t('rooms.guestHouse')}</dt>
-            <dd className="text-right font-medium text-slate-900" lang="en">
-              {guestHouseName}
+            <dd className="text-right font-medium text-slate-900">
+              <LocalizedName text={guestHouseName} />
             </dd>
           </div>
           <div className={summaryRow}>
@@ -240,8 +242,8 @@ export function BookingForm({ guestHouseId, guestHouseName, date, room, onBooked
           </div>
           <div className={summaryRow}>
             <dt>{t('rooms.roomType')}</dt>
-            <dd className="text-right font-medium text-slate-900" lang="en">
-              {room.name}
+            <dd className="text-right font-medium text-slate-900">
+              <LocalizedName text={room.name} />
             </dd>
           </div>
           <div className={summaryRow}>

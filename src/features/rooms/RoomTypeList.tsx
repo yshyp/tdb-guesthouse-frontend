@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import type { RoomAvailability } from '../../api/types'
 import { AlertIcon, BedIcon, ClockIcon } from '../../components/icons'
+import { LocalizedName } from '../../components/LocalizedName'
 import { useLocale } from '../../i18n/useLocale'
 import { formatTime } from '../../lib/dates'
 import { formatINR } from '../../lib/money'
@@ -66,8 +67,8 @@ export function RoomTypeList({ rooms, selectedId, now, onSelect, requested }: Ro
                 />
                 <span className="min-w-0 flex-1">
                   <span className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-                    <span className={`font-semibold ${disabled ? 'text-slate-500' : 'text-slate-900'}`} lang="en">
-                      {room.name}
+                    <span className={`font-semibold ${disabled ? 'text-slate-500' : 'text-slate-900'}`}>
+                      <LocalizedName text={room.name} />
                     </span>
                     <span className={`text-sm font-semibold tabular-nums ${disabled ? 'text-slate-500' : 'text-slate-900'}`}>
                       {t('rooms.pricePerNight', { price: formatINR(room.pricePerNight) })}

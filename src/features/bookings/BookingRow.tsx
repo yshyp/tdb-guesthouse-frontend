@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import type { Booking } from '../../api/types'
+import { LocalizedName } from '../../components/LocalizedName'
 import { ui } from '../../components/ui'
 import { useLocale } from '../../i18n/useLocale'
 import { formatDateTime, formatNight } from '../../lib/dates'
@@ -32,11 +33,11 @@ export function BookingRow({ booking, now, onCancel }: BookingRowProps) {
     <li className={`${ui.panel} p-4 sm:p-5`}>
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <p className="font-semibold text-slate-900" lang="en">
-            {booking.guestHouseName}
+          <p className="font-semibold text-slate-900">
+            <LocalizedName text={booking.guestHouseName} />
           </p>
           <p className="mt-0.5 text-sm text-slate-700">
-            {formatNight(booking.date, locale)} · <span lang="en">{booking.roomTypeName}</span> ·{' '}
+            {formatNight(booking.date, locale)} · <LocalizedName text={booking.roomTypeName} /> ·{' '}
             {t('bookings.rooms', { count: booking.rooms })}
           </p>
           <p className="text-sm text-slate-700">{t('rooms.checkIn', { time: checkIn })}</p>

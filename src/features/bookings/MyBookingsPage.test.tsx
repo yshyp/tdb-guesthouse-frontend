@@ -22,10 +22,10 @@ function seedBooking(overrides: Partial<Booking> = {}): Booking {
   const booking: Booking = {
     id: `BK-${String(db.bookings.length + 1).padStart(4, '0')}`,
     guestHouseId: 'sannidhanam',
-    guestHouseName: 'Sannidhanam Guest House',
+    guestHouseName: { en: 'Sannidhanam Guest House', ml: 'സന്നിധാനം ഗസ്റ്റ് ഹൗസ്' },
     date: tomorrow,
     roomTypeId: 'deluxe',
-    roomTypeName: 'Deluxe Room',
+    roomTypeName: { en: 'Deluxe Room', ml: 'ഡീലക്സ് മുറി' },
     name: 'Anil Kumar',
     phone: '9876543210',
     email: null,
