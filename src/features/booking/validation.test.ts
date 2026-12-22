@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { maxBookable, normalizePhone, validateBooking } from './validation'
 
-const valid = { name: 'Anil Kumar', phone: '9876543210', rooms: '2' }
+const valid = { name: 'Anil Kumar', phone: '9876543210', email: '', rooms: '2' }
 
 describe('validateBooking', () => {
   it('accepts valid values', () => {
@@ -18,6 +18,13 @@ describe('validateBooking', () => {
     expect(validateBooking({ ...valid, phone: '12345' }, 8).phone).toBe('phoneInvalid')
     expect(validateBooking({ ...valid, phone: '5876543210' }, 8).phone).toBe('phoneInvalid')
     expect(validateBooking({ ...valid, phone: '+91 98765-43210' }, 8).phone).toBeUndefined()
+  })
+
+  it('treats email as optional but checks its shape when given', () => {
+    expect(validateBooking({ ...valid, email: '' }, 8).email).toBeUndefined()
+    expect(validateBooking({ ...valid, email: '  anil@example.com ' }, 8).email).toBeUndefined()
+    expect(validateBooking({ ...valid, email: 'anil@' }, 8).email).toBe('emailInvalid')
+    expect(validateBooking({ ...valid, email: 'anil example.com' }, 8).email).toBe('emailInvalid')
   })
 
   it('rejects rooms that are empty, not whole, or below 1', () => {

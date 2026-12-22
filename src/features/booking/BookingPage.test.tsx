@@ -1,10 +1,16 @@
 import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import * as passImage from '../../lib/passImage'
 import { createBooking } from '../../api/mockApi'
 import { addDays, toISTDateString } from '../../lib/dates'
 import { renderWithProviders, setupMockWorld, teardownMockWorld, TEST_NOW } from '../../test/testUtils'
 import { BookingPage } from './BookingPage'
+
+vi.mock('../../lib/passImage', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../../lib/passImage')>()
+  return { ...actual, downloadPassImage: vi.fn(async () => {}) }
+})
 
 beforeEach(setupMockWorld)
 afterEach(teardownMockWorld)
@@ -37,6 +43,52 @@ describe('BookingPage', () => {
 
     expect(await screen.findByText(/Booking confirmed: BK-0001/)).toBeInTheDocument()
     expect(await screen.findByText('6 rooms left')).toBeInTheDocument()
+  })
+
+  it('shows the booking pass with its code and QR after booking', async () => {
+    const user = await selectDeluxe()
+    await user.type(screen.getByLabelText('Full name'), 'Anil Kumar')
+    await user.type(screen.getByLabelText('Mobile number'), '9876543210')
+    await user.click(screen.getByRole('button', { name: 'Book now' }))
+
+    const code = await screen.findByText(/^[A-Z2-9]{3}-[A-Z2-9]{3}$/)
+    expect(screen.getByTitle(`QR code for booking ${code.textContent}`)).toBeInTheDocument()
+    expect(screen.getByText(/Keep this code safe/)).toBeInTheDocument()
+  })
+
+  it('sends the pass by SMS and, with an email, by email, and says so', async () => {
+    const user = await selectDeluxe()
+    await user.type(screen.getByLabelText('Full name'), 'Anil Kumar')
+    await user.type(screen.getByLabelText('Mobile number'), '9876543210')
+    await user.type(screen.getByLabelText('Email (optional)'), 'anil@example.com')
+    await user.click(screen.getByRole('button', { name: 'Book now' }))
+
+    expect(await screen.findByText(/sent by SMS to ••••••3210/)).toBeInTheDocument()
+    expect(screen.getByText(/sent by email to a\*\*\*@example.com/)).toBeInTheDocument()
+  })
+
+  it('rejects a badly formed email before booking', async () => {
+    const user = await selectDeluxe()
+    await user.type(screen.getByLabelText('Full name'), 'Anil Kumar')
+    await user.type(screen.getByLabelText('Mobile number'), '9876543210')
+    await user.type(screen.getByLabelText('Email (optional)'), 'anil@')
+    await user.click(screen.getByRole('button', { name: 'Book now' }))
+    expect(screen.getByText(/valid email address/i)).toBeInTheDocument()
+    expect(screen.getByLabelText('Email (optional)')).toHaveFocus()
+    expect(screen.queryByText(/Booking confirmed/)).not.toBeInTheDocument()
+  })
+
+  it('offers to download the pass as a picture', async () => {
+    const user = await selectDeluxe()
+    await user.type(screen.getByLabelText('Full name'), 'Anil Kumar')
+    await user.type(screen.getByLabelText('Mobile number'), '9876543210')
+    await user.click(screen.getByRole('button', { name: 'Book now' }))
+    await screen.findByText(/Booking confirmed/)
+
+    vi.mocked(passImage.downloadPassImage).mockClear()
+    await user.click(screen.getByRole('button', { name: 'Download pass image' }))
+    expect(passImage.downloadPassImage).toHaveBeenCalledTimes(1)
+    expect(vi.mocked(passImage.downloadPassImage).mock.calls[0]?.[0].passCode).toMatch(/^[A-Z2-9]{3}-[A-Z2-9]{3}$/)
   })
 
   it('blocks submitting more rooms than remaining', async () => {

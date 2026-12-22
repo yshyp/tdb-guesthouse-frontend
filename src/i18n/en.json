@@ -6,7 +6,8 @@
   "nav": {
     "label": "Main",
     "book": "Book a room",
-    "myBookings": "My bookings"
+    "myBookings": "My bookings",
+    "staff": "Staff"
   },
   "lang": {
     "label": "Language"
@@ -52,30 +53,65 @@
       "phoneInvalid": "Enter a valid 10-digit Indian mobile number, for example 9876543210.",
       "roomsRequired": "Enter how many rooms you need.",
       "roomsInvalid": "Rooms must be a whole number of at least 1.",
-      "roomsTooMany": "You can book at most {{max}} room(s) for this night."
-    }
+      "roomsTooMany": "You can book at most {{max}} room(s) for this night.",
+      "emailInvalid": "Enter a valid email address, or leave it empty."
+    },
+    "email": "Email (optional)",
+    "emailHint": "We will email your pass with the QR code as a picture.",
+    "sentSms": "The pass code was sent by SMS to {{phone}}.",
+    "sentEmail": "The pass picture was sent by email to {{email}}."
   },
   "errors": {
     "network": "The network request failed. Please check your connection and try again.",
     "notEnoughRooms": "Someone else just booked these rooms. Fewer rooms are left now; please choose a smaller number.",
     "checkInPassed": "Check-in time for this night has passed, so it can no longer be changed.",
-    "notFound": "We could not find that item. Please refresh and try again.",
+    "notFound": "We could not find that booking. Check the code and the last 4 digits and try again.",
     "invalid": "Some details were not accepted. Please check the form and try again.",
-    "generic": "Something went wrong. Please try again."
+    "generic": "Something went wrong. Please try again.",
+    "unauthorized": "Not allowed. Please sign in again with the correct PIN.",
+    "rateLimited": "Too many wrong attempts. Please wait 30 seconds and try again.",
+    "invalidState": "This pass is cancelled, was already used, or is for a different night."
   },
   "bookings": {
     "heading": "My bookings",
-    "phoneLabel": "Mobile number used for booking",
-    "find": "Find bookings",
+    "find": "Find booking",
     "loading": "Loading your bookings…",
-    "emptyTitle": "No bookings found",
-    "emptyHint": "Check the number, or make a booking first.",
     "cancel": "Cancel booking",
     "confirmedBadge": "Confirmed",
     "cancelledBadge": "Cancelled",
     "closed": "Cancellation closed: check-in time ({{time}}) has passed.",
     "rooms_one": "{{count}} room",
     "rooms_other": "{{count}} rooms",
-    "id": "Booking {{id}}"
+    "id": "Booking {{id}}",
+    "lookupHint": "Enter the code from your booking pass and the last 4 digits of the mobile number used to book.",
+    "codeLabel": "Booking code",
+    "codeHint": "Printed on your pass, for example KR7-4PM",
+    "last4Label": "Last 4 digits of your mobile number",
+    "codeInvalid": "Enter the 6-character code from your pass, for example KR7-4PM.",
+    "last4Invalid": "Enter exactly 4 digits.",
+    "passTitle": "Your booking pass",
+    "passKeep": "Keep this code safe. With the last 4 digits of your mobile number it lets you view or cancel this booking, and the guest house staff scan the QR code when you arrive.",
+    "qrTitle": "QR code for booking {{code}}",
+    "codeValue": "Code: {{code}}",
+    "checkedInBadge": "Checked in",
+    "checkedInAt": "Checked in at {{time}}",
+    "download": "Download pass image",
+    "downloadError": "Could not save the picture. Please take a screenshot of the pass instead.",
+    "passGuest": "Guest: {{name}}",
+    "passShow": "Show this pass at the guest house."
+  },
+  "staff": {
+    "heading": "Staff check-in",
+    "pinLabel": "Staff PIN",
+    "pinHint": "Demo PIN: {{pin}}",
+    "signIn": "Sign in",
+    "signOut": "Sign out",
+    "codeLabel": "Booking code (type it or scan the QR)",
+    "find": "Find pass",
+    "checkIn": "Check in guest",
+    "guest": "Guest: {{name}} ({{phone}})",
+    "done": "Checked in: {{id}}",
+    "pinInvalid": "Enter the staff PIN.",
+    "codeInvalid": "Enter the 6-character code from the pass."
   }
 }

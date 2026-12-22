@@ -1,6 +1,6 @@
 import { clock } from '../lib/clock'
 import { getNights, istInstant } from '../lib/dates'
-import type { Booking, GuestHouse } from './types'
+import type { Booking, GuestHouse, OutboxMessage } from './types'
 
 /** Inventory of one room type on one night. `remaining` is the mutable part. */
 export interface NightRoom {
@@ -20,6 +20,12 @@ export interface Db {
   bookingCounter: number
   /** idempotency key -> the booking it created. */
   idempotency: Map<string, Booking>
+  /** Wrong-credential attempts since the last success, and when a lock ends (ms), per target. */
+  failedAttempts: Map<string, number>
+  lockedUntil: Map<string, number>
+  outbox: OutboxMessage[]
+  /** Staff session token -> expiry (ms). */
+  staffTokens: Map<string, number>
 }
 
 interface RoomTypeDef {
@@ -124,6 +130,10 @@ export function createDb(): Db {
     bookings: [],
     bookingCounter: 0,
     idempotency: new Map(),
+    failedAttempts: new Map(),
+    lockedUntil: new Map(),
+    staffTokens: new Map(),
+    outbox: [],
   }
 }
 

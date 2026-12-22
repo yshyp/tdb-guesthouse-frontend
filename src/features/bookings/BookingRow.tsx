@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next'
 import type { Booking } from '../../api/types'
 import { useLocale } from '../../i18n/useLocale'
 import { formatDateTime, formatNight } from '../../lib/dates'
+import { PassCard } from './PassCard'
 
 interface BookingRowProps {
   booking: Booking
@@ -9,12 +10,22 @@ interface BookingRowProps {
   onCancel: (booking: Booking) => void
 }
 
+const BADGE_STYLE = {
+  confirmed: 'bg-green-100 text-green-900',
+  cancelled: 'bg-slate-200 text-slate-800',
+  checkedIn: 'bg-indigo-100 text-indigo-900',
+} as const
+
 export function BookingRow({ booking, now, onCancel }: BookingRowProps) {
   const { t } = useTranslation()
   const locale = useLocale()
-  const cancelled = booking.status === 'cancelled'
   const checkInPassed = new Date(booking.checkInAt) <= now
   const checkIn = formatDateTime(booking.checkInAt, locale)
+  const badgeText = {
+    confirmed: t('bookings.confirmedBadge'),
+    cancelled: t('bookings.cancelledBadge'),
+    checkedIn: t('bookings.checkedInBadge'),
+  }[booking.status]
 
   return (
     <li className="rounded-md border border-slate-300 bg-white p-4">
@@ -30,16 +41,19 @@ export function BookingRow({ booking, now, onCancel }: BookingRowProps) {
           <p className="text-sm text-slate-700">{t('rooms.checkIn', { time: checkIn })}</p>
           <p className="text-xs text-slate-600">{t('bookings.id', { id: booking.id })}</p>
         </div>
-        <span
-          className={`rounded-full px-3 py-1 text-sm font-medium ${
-            cancelled ? 'bg-slate-200 text-slate-800' : 'bg-green-100 text-green-900'
-          }`}
-        >
-          {cancelled ? t('bookings.cancelledBadge') : t('bookings.confirmedBadge')}
+        <span className={`rounded-full px-3 py-1 text-sm font-medium ${BADGE_STYLE[booking.status]}`}>
+          {badgeText}
         </span>
       </div>
 
-      {!cancelled && !checkInPassed && (
+      {booking.status !== 'cancelled' && <PassCard booking={booking} />}
+
+      {booking.status === 'checkedIn' && booking.checkedInAt && (
+        <p className="mt-3 text-sm font-medium text-indigo-900">
+          {t('bookings.checkedInAt', { time: formatDateTime(booking.checkedInAt, locale) })}
+        </p>
+      )}
+      {booking.status === 'confirmed' && !checkInPassed && (
         <button
           type="button"
           onClick={() => onCancel(booking)}
@@ -48,7 +62,7 @@ export function BookingRow({ booking, now, onCancel }: BookingRowProps) {
           {t('bookings.cancel')}
         </button>
       )}
-      {!cancelled && checkInPassed && (
+      {booking.status === 'confirmed' && checkInPassed && (
         <p className="mt-3 text-sm font-medium text-red-800">{t('bookings.closed', { time: checkIn })}</p>
       )}
     </li>

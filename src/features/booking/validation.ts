@@ -3,6 +3,7 @@ export const MAX_ROOMS_PER_BOOKING = 10
 export interface BookingFormValues {
   name: string
   phone: string
+  email: string
   rooms: string
 }
 
@@ -11,6 +12,7 @@ export type FieldError =
   | 'nameTooShort'
   | 'phoneRequired'
   | 'phoneInvalid'
+  | 'emailInvalid'
   | 'roomsRequired'
   | 'roomsInvalid'
   | 'roomsTooMany'
@@ -42,6 +44,10 @@ export function validateBooking(values: BookingFormValues, remaining: number): B
   const phone = normalizePhone(values.phone)
   if (phone === '') errors.phone = 'phoneRequired'
   else if (!/^[6-9]\d{9}$/.test(phone)) errors.phone = 'phoneInvalid'
+
+  // Optional, but if something is typed it must look like an address.
+  const email = values.email.trim()
+  if (email !== '' && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) errors.email = 'emailInvalid'
 
   const roomsText = values.rooms.trim()
   if (roomsText === '') {

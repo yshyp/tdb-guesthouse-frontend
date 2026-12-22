@@ -59,7 +59,7 @@ interface BookingFormProps {
 
 export function BookingForm({ guestHouseId, date, room, onBooked, onRoomsChange }: BookingFormProps) {
   const { t } = useTranslation()
-  const [values, setValues] = useState<BookingFormValues>({ name: '', phone: '', rooms: '1' })
+  const [values, setValues] = useState<BookingFormValues>({ name: '', phone: '', email: '', rooms: '1' })
   const [errors, setErrors] = useState<BookingFormErrors>({})
   const mutation = useCreateBooking()
   // Layer 1: a flag in a ref changes immediately, before React re-renders, so a
@@ -92,7 +92,7 @@ export function BookingForm({ guestHouseId, date, room, onBooked, onRoomsChange 
     event.preventDefault()
     const found = validateBooking(values, room.remaining)
     setErrors(found)
-    const firstInvalid = (['name', 'phone', 'rooms'] as const).find((field) => found[field])
+    const firstInvalid = (['name', 'phone', 'email', 'rooms'] as const).find((field) => found[field])
     if (firstInvalid) {
       // Send keyboard and screen reader users straight to the first field that needs fixing.
       document.getElementById(firstInvalid)?.focus()
@@ -108,6 +108,7 @@ export function BookingForm({ guestHouseId, date, room, onBooked, onRoomsChange 
       roomTypeId: room.roomTypeId,
       name: values.name.trim(),
       phone: normalizePhone(values.phone),
+      email: values.email.trim(),
       rooms: Number(values.rooms),
     }
     const fingerprint = JSON.stringify(details)
@@ -121,7 +122,7 @@ export function BookingForm({ guestHouseId, date, room, onBooked, onRoomsChange 
         attempt.current = null // a new booking needs a new key
         onBooked(booking)
         // Only a success clears the form. After a failure the devotee keeps what they typed.
-        setValues({ name: '', phone: '', rooms: '' })
+        setValues({ name: '', phone: '', email: '', rooms: '' })
       },
       onSettled: () => {
         inFlight.current = false
@@ -162,6 +163,19 @@ export function BookingForm({ guestHouseId, date, room, onBooked, onRoomsChange 
               className={inputClass}
               value={values.phone}
               onChange={(e) => update('phone', e.target.value)}
+            />
+          )}
+        </Field>
+
+        <Field id="email" label={t('booking.email')} error={errorText('email')} hint={t('booking.emailHint')}>
+          {(a11y) => (
+            <input
+              {...a11y}
+              type="email"
+              autoComplete="email"
+              className={inputClass}
+              value={values.email}
+              onChange={(e) => update('email', e.target.value)}
             />
           )}
         </Field>

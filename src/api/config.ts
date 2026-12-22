@@ -30,6 +30,9 @@ const DEFAULTS: MockApiConfig = {
   failAfterCommitRate: 0.1,
 }
 
+/** Demo PIN for the staff page. A real system would use real accounts. */
+export const DEMO_STAFF_PIN = '2468'
+
 export const mockApiConfig: MockApiConfig = { ...DEFAULTS }
 
 export function configureMockApi(overrides: Partial<MockApiConfig>): void {
