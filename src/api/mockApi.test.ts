@@ -37,6 +37,13 @@ describe('mock API', () => {
     expect(after.find((r) => r.roomTypeId === 'deluxe')?.remaining).toBe(6)
   })
 
+  it('rejects a reused idempotency key with different details', async () => {
+    await createBooking(request)
+    await expect(createBooking({ ...request, rooms: 3 })).rejects.toMatchObject({ code: 'INVALID_REQUEST' })
+    const rooms = await getRooms('sannidhanam', tonight)
+    expect(rooms.find((r) => r.roomTypeId === 'deluxe')?.remaining).toBe(6)
+  })
+
   it('rejects more rooms than remain and leaves inventory unchanged', async () => {
     await expect(createBooking({ ...request, rooms: 9, idempotencyKey: 'key-9' })).rejects.toMatchObject({ code: 'NOT_ENOUGH_ROOMS' })
     const rooms = await getRooms('sannidhanam', tonight)

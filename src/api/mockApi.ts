@@ -98,7 +98,19 @@ export function createBooking(request: BookingRequest): Promise<Booking> {
     () => {
     // Same key again = a retry of a booking we already saved: return it, do not book twice.
     const existing = db.idempotency.get(request.idempotencyKey)
-    if (existing) return { ...existing }
+    if (existing) {
+      // A key identifies ONE booking. Reusing it for different details is a client bug.
+      const sameRequest =
+        existing.guestHouseId === request.guestHouseId &&
+        existing.date === request.date &&
+        existing.roomTypeId === request.roomTypeId &&
+        existing.phone === request.phone &&
+        existing.rooms === request.rooms
+      if (!sameRequest) {
+        throw new ApiError('INVALID_REQUEST', 'This idempotency key was already used for a different booking.')
+      }
+      return { ...existing }
+    }
 
     const guestHouse = requireGuestHouse(request.guestHouseId)
     const room = db.inventory
