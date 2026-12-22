@@ -16,6 +16,19 @@ export function BookingPage() {
   const guestHousesQuery = useGuestHouses()
   // The URL is the source of truth for the filters: /?gh=pamba&night=2026-12-23
   const [searchParams, setSearchParams] = useSearchParams()
+
+  // Update only gh/night and keep every other param on the link.
+  function updateFilters(next: { gh: string; night: string }, replace = false) {
+    setSearchParams(
+      (prev) => {
+        const params = new URLSearchParams(prev)
+        params.set('gh', next.gh)
+        params.set('night', next.night)
+        return params
+      },
+      { replace },
+    )
+  }
   const [roomTypeId, setRoomTypeId] = useState<string | null>(null)
   const [requestedRooms, setRequestedRooms] = useState(0)
 
@@ -30,9 +43,9 @@ export function BookingPage() {
   useEffect(() => {
     if (guestHouseId === undefined) return
     if (ghParam !== guestHouseId || nightParam !== night) {
-      setSearchParams({ gh: guestHouseId, night }, { replace: true })
+      updateFilters({ gh: guestHouseId, night }, true)
     }
-  }, [ghParam, nightParam, guestHouseId, night, setSearchParams])
+  }, [ghParam, nightParam, guestHouseId, night]) // eslint-disable-line react-hooks/exhaustive-deps
   const roomsQuery = useRooms(guestHouseId, night)
 
   // Only a room that is still bookable counts as selected.
@@ -57,7 +70,7 @@ export function BookingPage() {
           value={guestHouseId ?? ''}
           onChange={(id) => {
             // No `replace`: each change is a history entry, so Back restores the old choice.
-            setSearchParams({ gh: id, night })
+            updateFilters({ gh: id, night })
             setRoomTypeId(null)
           }}
         />
@@ -65,7 +78,7 @@ export function BookingPage() {
           nights={nights}
           value={night}
           onChange={(date) => {
-            if (guestHouseId) setSearchParams({ gh: guestHouseId, night: date })
+            if (guestHouseId) updateFilters({ gh: guestHouseId, night: date })
             setRoomTypeId(null)
           }}
         />

@@ -70,6 +70,20 @@ describe('shareable filters', () => {
     await waitFor(() => expect(screen.getByTestId('search')).toHaveTextContent('gh=nilakkal'))
   })
 
+  it('keeps other query params when the filters change', async () => {
+    const user = userEvent.setup()
+    renderWithProviders(
+      <>
+        <BookingPage />
+        <Location />
+      </>,
+      '/?lang=ml',
+    )
+    await user.selectOptions(await screen.findByLabelText('Guest house'), 'pamba')
+    await waitFor(() => expect(screen.getByTestId('search')).toHaveTextContent('gh=pamba'))
+    expect(screen.getByTestId('search')).toHaveTextContent('lang=ml')
+  })
+
   it('never shows a slow response for a selection that is no longer current', async () => {
     const user = userEvent.setup()
     const a = deferred<RoomAvailability[]>()
