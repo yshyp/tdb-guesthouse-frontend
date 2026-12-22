@@ -22,6 +22,11 @@ export interface BookingRequest {
   name: string
   phone: string
   rooms: number
+  /**
+   * Chosen by the client, one per intended booking. If the same key arrives
+   * twice the server returns the first booking instead of creating another.
+   */
+  idempotencyKey: string
 }
 
 export type BookingStatus = 'confirmed' | 'cancelled'
