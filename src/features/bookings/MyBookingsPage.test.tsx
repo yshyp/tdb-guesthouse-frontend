@@ -109,7 +109,8 @@ describe('My bookings', () => {
     const user = await lookUp()
     await user.click(await screen.findByRole('button', { name: 'Cancel booking' }))
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(/network request failed/i)
+    // The alert region is always on the page; wait for the error text to arrive in it.
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent(/network request failed/i))
     expect(await screen.findByText('Confirmed')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Cancel booking' })).toBeInTheDocument()
     expect(screen.queryByText('Cancelled')).not.toBeInTheDocument()
@@ -131,7 +132,7 @@ describe('My bookings', () => {
     await user.click(buttons[1]!) // BK-0002: pending
     await user.click(screen.getAllByRole('button', { name: 'Cancel booking' })[0]!) // BK-0001: fails
 
-    expect(await screen.findByRole('alert')).toBeInTheDocument()
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent(/network request failed/i))
     // BK-0001 is back to Confirmed, BK-0002 is still shown as Cancelled.
     const rows = screen.getAllByRole('listitem')
     expect(within(rows[0]!).getByText('Confirmed')).toBeInTheDocument()

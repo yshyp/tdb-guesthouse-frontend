@@ -1,12 +1,8 @@
+import { useTranslation } from 'react-i18next'
 import type { RoomAvailability } from '../../api/types'
+import { useLocale } from '../../i18n/useLocale'
 import { formatTime } from '../../lib/dates'
-import { getRoomStatus, type RoomStatus } from './roomStatus'
-
-const STATUS_TEXT: Record<RoomStatus, (room: RoomAvailability) => string> = {
-  available: (room) => `${room.remaining} ${room.remaining === 1 ? 'room' : 'rooms'} left`,
-  soldOut: () => 'Fully booked',
-  checkInPassed: () => 'Check-in time has passed. This night can no longer be booked.',
-}
+import { getRoomStatus } from './roomStatus'
 
 interface RoomTypeListProps {
   rooms: RoomAvailability[]
@@ -23,9 +19,21 @@ interface RoomTypeListProps {
  * show the reason as visible text.
  */
 export function RoomTypeList({ rooms, selectedId, now, onSelect, requested }: RoomTypeListProps) {
+  const { t } = useTranslation()
+  const locale = useLocale()
+
+  function statusText(room: RoomAvailability, status: ReturnType<typeof getRoomStatus>, holding: number) {
+    if (status === 'soldOut') return t('rooms.soldOut')
+    if (status === 'checkInPassed') return t('rooms.checkInPassed')
+    if (holding > 0) {
+      return t('rooms.leftSelected', { count: room.remaining - holding, selected: holding })
+    }
+    return t('rooms.left', { count: room.remaining })
+  }
+
   return (
     <fieldset>
-      <legend className="mb-2 font-medium">Room type</legend>
+      <legend className="mb-2 font-medium">{t('rooms.roomType')}</legend>
       <ul className="space-y-2">
         {rooms.map((room) => {
           const status = getRoomStatus(room, now)
@@ -55,14 +63,16 @@ export function RoomTypeList({ rooms, selectedId, now, onSelect, requested }: Ro
                 />
                 <span className="flex-1">
                   <span className="flex flex-wrap justify-between gap-x-4">
-                    <span className="font-medium">{room.name}</span>
-                    <span>₹{room.pricePerNight} / night</span>
+                    <span className="font-medium" lang="en">
+                      {room.name}
+                    </span>
+                    <span>{t('rooms.pricePerNight', { price: room.pricePerNight })}</span>
                   </span>
-                  <span className="block text-sm">Check-in: {formatTime(room.checkInAt)}</span>
+                  <span className="block text-sm">
+                    {t('rooms.checkIn', { time: formatTime(room.checkInAt, locale) })}
+                  </span>
                   <span className={`block text-sm ${disabled ? 'font-medium text-red-800' : ''}`}>
-                    {status === 'available' && holding > 0
-                      ? `${room.remaining - holding} ${room.remaining - holding === 1 ? 'room' : 'rooms'} left (${holding} selected by you)`
-                      : STATUS_TEXT[status](room)}
+                    {statusText(room, status, holding)}
                   </span>
                 </span>
               </label>

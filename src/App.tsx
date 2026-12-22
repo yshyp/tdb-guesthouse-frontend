@@ -1,4 +1,6 @@
+import { useTranslation } from 'react-i18next'
 import { NavLink, Route, Routes } from 'react-router-dom'
+import { LanguageSwitch } from './components/LanguageSwitch'
 import { BookingPage } from './features/booking/BookingPage'
 import { MyBookingsPage } from './features/bookings/MyBookingsPage'
 
@@ -8,20 +10,31 @@ const linkClass = ({ isActive }: { isActive: boolean }) =>
   }`
 
 function App() {
+  const { t } = useTranslation()
   return (
     <div className="mx-auto max-w-2xl p-4">
+      {/* First tab stop: lets keyboard users jump past the header. */}
+      <a
+        href="#main"
+        className="sr-only rounded-md bg-white px-3 py-2 font-medium text-indigo-800 focus:not-sr-only focus:absolute focus:top-2 focus:left-2"
+      >
+        {t('app.skip')}
+      </a>
       <header>
-        <h1 className="mb-4 text-2xl font-semibold">Guest House Booking</h1>
-        <nav aria-label="Main" className="mb-6 flex gap-2">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+          <h1 className="text-2xl font-semibold">{t('app.title')}</h1>
+          <LanguageSwitch />
+        </div>
+        <nav aria-label={t('nav.label')} className="mb-6 flex gap-2">
           <NavLink to="/" end className={linkClass}>
-            Book a room
+            {t('nav.book')}
           </NavLink>
           <NavLink to="/my-bookings" className={linkClass}>
-            My bookings
+            {t('nav.myBookings')}
           </NavLink>
         </nav>
       </header>
-      <main>
+      <main id="main" tabIndex={-1} className="outline-none">
         <Routes>
           <Route path="/" element={<BookingPage />} />
           <Route path="/my-bookings" element={<MyBookingsPage />} />

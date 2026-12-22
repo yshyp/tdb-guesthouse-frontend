@@ -1,1 +1,7 @@
 @import "tailwindcss";
+
+/* One clear focus ring for everything a keyboard user can reach. */
+:focus-visible {
+  outline: 3px solid #4338ca;
+  outline-offset: 2px;
+}

@@ -1,20 +1,21 @@
+import i18n from '../i18n'
 import { ApiError } from '../api/types'
 
-/** Turns anything thrown by the API into a sentence a devotee can act on. */
+/** Turns anything thrown by the API into a sentence a devotee can act on, in the current language. */
 export function getErrorMessage(error: unknown): string {
   if (error instanceof ApiError) {
     switch (error.code) {
       case 'NETWORK':
-        return 'The network request failed. Please check your connection and try again.'
+        return i18n.t('errors.network')
       case 'NOT_ENOUGH_ROOMS':
-        return 'Someone else just booked these rooms. Fewer rooms are left now; please choose a smaller number.'
+        return i18n.t('errors.notEnoughRooms')
       case 'CHECKIN_PASSED':
-        return 'Check-in time for this night has passed, so it can no longer be changed.'
+        return i18n.t('errors.checkInPassed')
       case 'NOT_FOUND':
-        return 'We could not find that item. Please refresh and try again.'
+        return i18n.t('errors.notFound')
       case 'INVALID_REQUEST':
-        return 'Some details were not accepted. Please check the form and try again.'
+        return i18n.t('errors.invalid')
     }
   }
-  return 'Something went wrong. Please try again.'
+  return i18n.t('errors.generic')
 }

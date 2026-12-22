@@ -1,4 +1,6 @@
+import { useTranslation } from 'react-i18next'
 import type { GuestHouse } from '../../api/types'
+import { useLocale } from '../../i18n/useLocale'
 import { formatNight } from '../../lib/dates'
 
 const selectClass =
@@ -11,10 +13,11 @@ interface GuestHouseSelectProps {
 }
 
 export function GuestHouseSelect({ guestHouses, value, onChange }: GuestHouseSelectProps) {
+  const { t } = useTranslation()
   return (
     <div>
       <label htmlFor="guest-house" className="mb-1 block font-medium">
-        Guest house
+        {t('rooms.guestHouse')}
       </label>
       <select
         id="guest-house"
@@ -23,7 +26,7 @@ export function GuestHouseSelect({ guestHouses, value, onChange }: GuestHouseSel
         onChange={(e) => onChange(e.target.value)}
       >
         {guestHouses.map((g) => (
-          <option key={g.id} value={g.id}>
+          <option key={g.id} value={g.id} lang="en">
             {g.name}
           </option>
         ))}
@@ -39,10 +42,12 @@ interface NightSelectProps {
 }
 
 export function NightSelect({ nights, value, onChange }: NightSelectProps) {
+  const { t } = useTranslation()
+  const locale = useLocale()
   return (
     <div>
       <label htmlFor="night" className="mb-1 block font-medium">
-        Night
+        {t('rooms.night')}
       </label>
       <select
         id="night"
@@ -52,7 +57,7 @@ export function NightSelect({ nights, value, onChange }: NightSelectProps) {
       >
         {nights.map((date) => (
           <option key={date} value={date}>
-            {formatNight(date)}
+            {formatNight(date, locale)}
           </option>
         ))}
       </select>

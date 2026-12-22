@@ -1,0 +1,81 @@
+{
+  "app": {
+    "title": "Guest House Booking",
+    "skip": "Skip to main content"
+  },
+  "nav": {
+    "label": "Main",
+    "book": "Book a room",
+    "myBookings": "My bookings"
+  },
+  "lang": {
+    "label": "Language"
+  },
+  "common": {
+    "retry": "Try again"
+  },
+  "rooms": {
+    "guestHouse": "Guest house",
+    "night": "Night",
+    "roomType": "Room type",
+    "pricePerNight": "₹{{price}} / night",
+    "checkIn": "Check-in: {{time}}",
+    "left_one": "{{count}} room left",
+    "left_other": "{{count}} rooms left",
+    "leftSelected_one": "{{count}} room left ({{selected}} selected by you)",
+    "leftSelected_other": "{{count}} rooms left ({{selected}} selected by you)",
+    "soldOut": "Fully booked",
+    "checkInPassed": "Check-in time has passed. This night can no longer be booked.",
+    "loadingGuestHouses": "Loading guest houses…",
+    "loading": "Loading rooms…",
+    "emptyTitle": "No rooms for this night",
+    "emptyHint": "Try another night or guest house."
+  },
+  "booking": {
+    "heading": "Book a room",
+    "formTitle": "Book {{room}}",
+    "name": "Full name",
+    "phone": "Mobile number",
+    "phoneHint": "10 digits, for example 9876543210",
+    "rooms": "Number of rooms",
+    "roomsHint": "{{remaining}} left, up to {{max}} per booking",
+    "decrease": "Decrease rooms",
+    "increase": "Increase rooms",
+    "submit": "Book now",
+    "submitting": "Booking…",
+    "confirmedTitle": "Booking confirmed: {{id}}",
+    "confirmedDetail": "{{rooms}} × {{room}} at {{guestHouse}} on {{date}}.",
+    "fieldErrors": {
+      "nameRequired": "Enter your name.",
+      "nameTooShort": "Name must be at least 2 characters.",
+      "phoneRequired": "Enter your mobile number.",
+      "phoneInvalid": "Enter a valid 10-digit Indian mobile number, for example 9876543210.",
+      "roomsRequired": "Enter how many rooms you need.",
+      "roomsInvalid": "Rooms must be a whole number of at least 1.",
+      "roomsTooMany": "You can book at most {{max}} room(s) for this night."
+    }
+  },
+  "errors": {
+    "network": "The network request failed. Please check your connection and try again.",
+    "notEnoughRooms": "Someone else just booked these rooms. Fewer rooms are left now; please choose a smaller number.",
+    "checkInPassed": "Check-in time for this night has passed, so it can no longer be changed.",
+    "notFound": "We could not find that item. Please refresh and try again.",
+    "invalid": "Some details were not accepted. Please check the form and try again.",
+    "generic": "Something went wrong. Please try again."
+  },
+  "bookings": {
+    "heading": "My bookings",
+    "phoneLabel": "Mobile number used for booking",
+    "find": "Find bookings",
+    "loading": "Loading your bookings…",
+    "emptyTitle": "No bookings found",
+    "emptyHint": "Check the number, or make a booking first.",
+    "cancel": "Cancel booking",
+    "confirmedBadge": "Confirmed",
+    "cancelledBadge": "Cancelled",
+    "closed": "Cancellation closed: check-in time ({{time}}) has passed.",
+    "rooms_one": "{{count}} room",
+    "rooms_other": "{{count}} rooms",
+    "id": "Booking {{id}}"
+  }
+}
