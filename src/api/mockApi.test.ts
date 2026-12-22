@@ -3,6 +3,7 @@ import {
   cancelBooking,
   checkInBooking,
   createBooking,
+  getOutbox,
   getRooms,
   lookupBooking,
   staffFindBooking,
@@ -116,6 +117,15 @@ describe('booking pass', () => {
     expect(rooms.find((r) => r.roomTypeId === 'deluxe')?.remaining).toBe(6)
   })
 
+  it('a lock on one code does not lock other bookings or staff sign-in', async () => {
+    const mine = await createBooking(request)
+    const other = await createBooking({ ...request, idempotencyKey: 'key-other', phone: '9123456780' })
+    for (let i = 0; i < 5; i++) await lookupBooking(mine.passCode, '0000').catch(() => {})
+    await expect(lookupBooking(mine.passCode, '3210')).rejects.toMatchObject({ code: 'RATE_LIMITED' })
+    expect((await lookupBooking(other.passCode, '6780')).id).toBe(other.id)
+    await expect(staffSignIn(DEMO_STAFF_PIN)).resolves.toEqual(expect.any(String))
+  })
+
   it('locks out after 5 wrong attempts, even for the right code', async () => {
     const booking = await createBooking(request)
     for (let i = 0; i < 5; i++) await lookupBooking(booking.passCode, '0000').catch(() => {})
@@ -158,5 +168,34 @@ describe('staff check-in', () => {
     const token = await staffSignIn(DEMO_STAFF_PIN)
     await checkInBooking(token, booking.passCode)
     await expect(cancelBooking(booking.passCode, '3210')).rejects.toMatchObject({ code: 'INVALID_STATE' })
+  })
+})
+
+describe('pass delivery', () => {
+  it('sends an SMS with the code for every booking', async () => {
+    const booking = await createBooking(request)
+    const outbox = await getOutbox()
+    expect(outbox).toHaveLength(1)
+    expect(outbox[0]).toMatchObject({ channel: 'sms', to: '+91 9876543210' })
+    expect(outbox[0]?.body).toContain(booking.passCode)
+    expect(outbox[0]?.attachmentUrl).toBeNull()
+  })
+
+  it('also emails the pass picture when an email is given', async () => {
+    const booking = await createBooking({ ...request, email: ' anil@example.com ' })
+    const outbox = await getOutbox()
+    const email = outbox.find((m) => m.channel === 'email')
+    expect(booking.email).toBe('anil@example.com')
+    expect(email).toMatchObject({ to: 'anil@example.com', subject: `Your booking pass ${booking.passCode}` })
+    const svg = decodeURIComponent(email?.attachmentUrl?.split(',')[1] ?? '')
+    expect(svg).toContain('<svg')
+    expect(svg).toContain(booking.passCode)
+    expect(svg).not.toContain(booking.phone) // the phone number is not printed on the picture
+  })
+
+  it('does not send the pass again when the same booking is retried', async () => {
+    await createBooking({ ...request, email: 'anil@example.com' })
+    await createBooking({ ...request, email: 'anil@example.com' })
+    expect(await getOutbox()).toHaveLength(2) // one SMS and one email, not four
   })
 })

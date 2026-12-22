@@ -1,6 +1,8 @@
+import i18n from '../i18n'
 import { clock } from '../lib/clock'
 import { toISTDateString } from '../lib/dates'
 import { generatePassCode, normalizePassCode } from '../lib/passCode'
+import { buildPassSvg, svgDataUrl } from '../lib/passImage'
 import { DEMO_STAFF_PIN, mockApiConfig } from './config'
 import { db, inventoryKey, type NightRoom } from './mockDb'
 import {
@@ -8,6 +10,7 @@ import {
   type Booking,
   type BookingRequest,
   type GuestHouse,
+  type OutboxMessage,
   type RoomAvailability,
 } from './types'
 
@@ -95,6 +98,36 @@ export function getRooms(
   }, { signal })
 }
 
+/**
+ * Sends the pass the way a real backend would: an SMS with the code, and, when an
+ * email was given, an email with the pass picture attached. Here "sending" only
+ * records the message in `db.outbox`; a real system needs a server and an email/SMS provider.
+ */
+function deliverPass(booking: Booking, now: Date): void {
+  const t = i18n.getFixedT('en')
+  const sentAt = now.toISOString()
+  db.outbox.push({
+    id: `MSG-${db.outbox.length + 1}`,
+    channel: 'sms',
+    to: `+91 ${booking.phone}`,
+    subject: null,
+    body: `Booking ${booking.id} confirmed. Your pass code is ${booking.passCode}. Show it at the guest house. Keep it safe: with the last 4 digits of this number it lets you view or cancel the booking.`,
+    attachmentUrl: null,
+    sentAt,
+  })
+  if (booking.email) {
+    db.outbox.push({
+      id: `MSG-${db.outbox.length + 1}`,
+      channel: 'email',
+      to: booking.email,
+      subject: `Your booking pass ${booking.passCode}`,
+      body: `Hello ${booking.name},\n\nYour booking ${booking.id} at ${booking.guestHouseName} is confirmed. Your pass is attached as a picture. Show the QR code, or tell the staff the code ${booking.passCode}, when you arrive.`,
+      attachmentUrl: svgDataUrl(buildPassSvg(booking, 'en-IN', t)),
+      sentAt,
+    })
+  }
+}
+
 export function createBooking(request: BookingRequest): Promise<Booking> {
   return simulateNetwork(
     () => {
@@ -107,6 +140,7 @@ export function createBooking(request: BookingRequest): Promise<Booking> {
         existing.date === request.date &&
         existing.roomTypeId === request.roomTypeId &&
         existing.phone === request.phone &&
+        existing.email === (request.email?.trim() || null) &&
         existing.rooms === request.rooms
       if (!sameRequest) {
         throw new ApiError('INVALID_REQUEST', 'This idempotency key was already used for a different booking.')
@@ -145,6 +179,7 @@ export function createBooking(request: BookingRequest): Promise<Booking> {
       roomTypeName: room.name,
       name: request.name,
       phone: request.phone,
+      email: request.email?.trim() || null,
       rooms: request.rooms,
       status: 'confirmed',
       passCode: uniquePassCode(),
@@ -154,6 +189,7 @@ export function createBooking(request: BookingRequest): Promise<Booking> {
     }
     db.bookings.push(booking)
     db.idempotency.set(request.idempotencyKey, booking)
+    deliverPass(booking, now)
     return { ...booking }
     },
     { mayFailAfterCommit: true },
@@ -170,18 +206,26 @@ function uniquePassCode(): string {
   return code
 }
 
-/** After too many wrong guesses the "server" refuses everything for a while, so a code cannot be brute-forced. */
-function assertNotLocked(): void {
-  if (db.lockedUntil > clock.now().getTime()) {
+/**
+ * After too many wrong guesses at ONE target (a pass code, or the staff PIN) the
+ * "server" refuses that target for a while, so it cannot be brute-forced. The lock is per
+ * target, so one person guessing cannot lock everybody else out.
+ */
+const STAFF_TARGET = 'staff'
+
+function assertNotLocked(target: string): void {
+  if ((db.lockedUntil.get(target) ?? 0) > clock.now().getTime()) {
     throw new ApiError('RATE_LIMITED', 'Too many wrong attempts. Please wait a little and try again.')
   }
 }
 
-function recordFailure(): void {
-  db.failedAttempts += 1
-  if (db.failedAttempts >= MAX_FAILED_ATTEMPTS) {
-    db.failedAttempts = 0
-    db.lockedUntil = clock.now().getTime() + LOCK_MS
+function recordFailure(target: string): void {
+  const attempts = (db.failedAttempts.get(target) ?? 0) + 1
+  if (attempts >= MAX_FAILED_ATTEMPTS) {
+    db.failedAttempts.delete(target)
+    db.lockedUntil.set(target, clock.now().getTime() + LOCK_MS)
+  } else {
+    db.failedAttempts.set(target, attempts)
   }
 }
 
@@ -191,14 +235,14 @@ function recordFailure(): void {
  * for both mistakes, so an attacker learns nothing about which part was right.
  */
 function findOwnBooking(passCode: string, phoneLast4: string): Booking {
-  assertNotLocked()
   const code = normalizePassCode(passCode)
+  assertNotLocked(code)
   const booking = db.bookings.find((b) => b.passCode === code && b.phone.endsWith(phoneLast4) && phoneLast4.length === 4)
   if (!booking) {
-    recordFailure()
+    recordFailure(code)
     throw new ApiError('NOT_FOUND', 'No booking matches that code and number.')
   }
-  db.failedAttempts = 0
+  db.failedAttempts.delete(code)
   return booking
 }
 
@@ -240,12 +284,12 @@ function requireStaff(token: string): void {
 /** Returns a session token that expires after 30 minutes. */
 export function staffSignIn(pin: string): Promise<string> {
   return simulateNetwork(() => {
-    assertNotLocked()
+    assertNotLocked(STAFF_TARGET)
     if (pin !== DEMO_STAFF_PIN) {
-      recordFailure()
+      recordFailure(STAFF_TARGET)
       throw new ApiError('UNAUTHORIZED', 'That PIN is not correct.')
     }
-    db.failedAttempts = 0
+    db.failedAttempts.delete(STAFF_TARGET)
     const token = crypto.randomUUID()
     db.staffTokens.set(token, clock.now().getTime() + STAFF_SESSION_MS)
     return token
@@ -278,4 +322,9 @@ export function checkInBooking(token: string, passCode: string): Promise<Booking
     booking.checkedInAt = now.toISOString()
     return { ...booking }
   })
+}
+
+/** Developer tool: what the mock server has "sent", newest first. Not part of the devotee flow. */
+export function getOutbox(): Promise<OutboxMessage[]> {
+  return Promise.resolve(db.outbox.map((m) => ({ ...m })).reverse())
 }
