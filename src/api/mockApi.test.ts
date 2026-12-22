@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { createBooking, getRooms } from './mockApi'
+import { cancelBooking, createBooking, getRooms } from './mockApi'
 import { ApiError, type BookingRequest } from './types'
 import { setupMockWorld, teardownMockWorld, TEST_NOW } from '../test/testUtils'
 import { toISTDateString } from '../lib/dates'
@@ -42,6 +42,21 @@ describe('mock API', () => {
     await expect(createBooking({ ...request, rooms: 3 })).rejects.toMatchObject({ code: 'INVALID_REQUEST' })
     const rooms = await getRooms('sannidhanam', tonight)
     expect(rooms.find((r) => r.roomTypeId === 'deluxe')?.remaining).toBe(6)
+  })
+
+  it('cancelling gives the rooms back (6 -> 8)', async () => {
+    const booking = await createBooking(request)
+    await cancelBooking(booking.id)
+    const rooms = await getRooms('sannidhanam', tonight)
+    expect(rooms.find((r) => r.roomTypeId === 'deluxe')?.remaining).toBe(8)
+  })
+
+  it('cancelling twice does not give the rooms back twice', async () => {
+    const booking = await createBooking(request)
+    await cancelBooking(booking.id)
+    await cancelBooking(booking.id)
+    const rooms = await getRooms('sannidhanam', tonight)
+    expect(rooms.find((r) => r.roomTypeId === 'deluxe')?.remaining).toBe(8)
   })
 
   it('rejects more rooms than remain and leaves inventory unchanged', async () => {
