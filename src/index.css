@@ -1,7 +1,51 @@
 @import "tailwindcss";
 
+/*
+ * Design tokens. One purple "brand" scale (Tailwind's violet), so the primary
+ * colour is changed in one place. brand-700 on white is about 7:1 contrast (WCAG AAA for text).
+ */
+@theme {
+  --color-brand-50: #f5f3ff;
+  --color-brand-100: #ede9fe;
+  --color-brand-200: #ddd6fe;
+  --color-brand-300: #c4b5fd;
+  --color-brand-600: #7c3aed;
+  --color-brand-700: #6d28d9;
+  --color-brand-800: #5b21b6;
+  --color-brand-900: #4c1d95;
+
+  /* System fonts only: nothing to download, which keeps the page light on slow networks.
+     Malayalam falls back to the fonts that ship with Android, Windows and macOS. */
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Noto Sans Malayalam",
+    "Nirmala UI", "Malayalam Sangam MN", sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Consolas, "Liberation Mono", monospace;
+}
+
+@layer base {
+  html {
+    color-scheme: light;
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    @apply bg-white font-sans text-slate-900 antialiased;
+  }
+  /* Malayalam glyphs are taller; a little more line height stops them clipping. */
+  :lang(ml) {
+    line-height: 1.65;
+  }
+}
+
 /* One clear focus ring for everything a keyboard user can reach. */
 :focus-visible {
-  outline: 3px solid #4338ca;
+  outline: 2px solid var(--color-brand-700);
   outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
 }
