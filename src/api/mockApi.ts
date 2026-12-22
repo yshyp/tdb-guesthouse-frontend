@@ -17,12 +17,17 @@ import {
  *     the moment the "server" receives the request, like a real backend.
  * Work that throws an ApiError (e.g. NOT_ENOUGH_ROOMS) becomes a rejected Promise.
  */
-function simulateNetwork<T>(work: () => T): Promise<T> {
+function simulateNetwork<T>(work: () => T, signal?: AbortSignal): Promise<T> {
   const { minDelayMs, maxDelayMs, failureRate } = mockApiConfig
   const delay = minDelayMs + Math.random() * (maxDelayMs - minDelayMs)
 
   return new Promise<T>((resolve, reject) => {
-    setTimeout(() => {
+    if (signal?.aborted) {
+      reject(signal.reason)
+      return
+    }
+    const timer = setTimeout(() => {
+      signal?.removeEventListener('abort', onAbort)
       if (Math.random() < failureRate) {
         reject(new ApiError('NETWORK', 'The network request failed.'))
         return
@@ -33,6 +38,13 @@ function simulateNetwork<T>(work: () => T): Promise<T> {
         reject(error)
       }
     }, delay)
+
+    // A cancelled request never reaches the "server": stop the timer and reject.
+    function onAbort() {
+      clearTimeout(timer)
+      reject(signal?.reason)
+    }
+    signal?.addEventListener('abort', onAbort, { once: true })
   })
 }
 
@@ -57,11 +69,15 @@ export function getGuestHouses(): Promise<GuestHouse[]> {
 }
 
 /** Room types for one night. An unknown night (outside the seven seeded) is empty. */
-export function getRooms(guestHouseId: string, date: string): Promise<RoomAvailability[]> {
+export function getRooms(
+  guestHouseId: string,
+  date: string,
+  signal?: AbortSignal,
+): Promise<RoomAvailability[]> {
   return simulateNetwork(() => {
     requireGuestHouse(guestHouseId)
     return (db.inventory.get(inventoryKey(guestHouseId, date)) ?? []).map(toAvailability)
-  })
+  }, signal)
 }
 
 export function createBooking(request: BookingRequest): Promise<Booking> {
