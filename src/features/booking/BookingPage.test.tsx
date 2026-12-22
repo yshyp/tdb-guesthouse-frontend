@@ -39,6 +39,17 @@ describe('BookingPage', () => {
     expect(await screen.findByText('6 rooms left')).toBeInTheDocument()
   })
 
+  it('shows the booking pass with its code and QR after booking', async () => {
+    const user = await selectDeluxe()
+    await user.type(screen.getByLabelText('Full name'), 'Anil Kumar')
+    await user.type(screen.getByLabelText('Mobile number'), '9876543210')
+    await user.click(screen.getByRole('button', { name: 'Book now' }))
+
+    const code = await screen.findByText(/^[A-Z2-9]{3}-[A-Z2-9]{3}$/)
+    expect(screen.getByTitle(`QR code for booking ${code.textContent}`)).toBeInTheDocument()
+    expect(screen.getByText(/Keep this code safe/)).toBeInTheDocument()
+  })
+
   it('blocks submitting more rooms than remaining', async () => {
     const user = await selectDeluxe()
     await user.type(screen.getByLabelText('Full name'), 'Anil Kumar')
