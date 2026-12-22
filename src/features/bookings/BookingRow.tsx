@@ -20,9 +20,11 @@ export function BookingRow({ booking, now, onCancel }: BookingRowProps) {
     <li className="rounded-md border border-slate-300 bg-white p-4">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <p className="font-medium">{booking.guestHouseName}</p>
+          <p className="font-medium" lang="en">
+            {booking.guestHouseName}
+          </p>
           <p className="text-sm text-slate-700">
-            {formatNight(booking.date, locale)} · {booking.roomTypeName} ·{' '}
+            {formatNight(booking.date, locale)} · <span lang="en">{booking.roomTypeName}</span> ·{' '}
             {t('bookings.rooms', { count: booking.rooms })}
           </p>
           <p className="text-sm text-slate-700">{t('rooms.checkIn', { time: checkIn })}</p>

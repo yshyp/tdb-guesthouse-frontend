@@ -63,7 +63,9 @@ export function RoomTypeList({ rooms, selectedId, now, onSelect, requested }: Ro
                 />
                 <span className="flex-1">
                   <span className="flex flex-wrap justify-between gap-x-4">
-                    <span className="font-medium">{room.name}</span>
+                    <span className="font-medium" lang="en">
+                      {room.name}
+                    </span>
                     <span>{t('rooms.pricePerNight', { price: room.pricePerNight })}</span>
                   </span>
                   <span className="block text-sm">

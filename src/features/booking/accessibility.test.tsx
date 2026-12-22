@@ -114,6 +114,15 @@ describe('Malayalam', () => {
     expect(screen.getByLabelText('മുറികളുടെ എണ്ണം')).toBeInTheDocument()
   })
 
+  it('marks API-provided English names with lang="en" so they are read correctly', async () => {
+    const user = userEvent.setup()
+    renderWithProviders(<App />)
+    await user.selectOptions(await screen.findByLabelText('Language'), 'ml')
+    const group = await screen.findByRole('group', { name: 'മുറിയുടെ തരം' })
+    expect(within(group).getByText('Standard Room')).toHaveAttribute('lang', 'en')
+    expect(screen.getByRole('option', { name: 'Sannidhanam Guest House' })).toHaveAttribute('lang', 'en')
+  })
+
   it('shows validation errors in Malayalam', async () => {
     const user = userEvent.setup()
     renderWithProviders(<App />)
