@@ -17,6 +17,8 @@ export function setupMockWorld(): void {
   configureMockApi({ minDelayMs: 0, maxDelayMs: 0, failureRate: 0, failAfterCommitRate: 0 })
   resetDb()
   localStorage.clear()
+  document.documentElement.style.fontSize = ''
+  delete document.documentElement.dataset.contrast
   void i18n.changeLanguage('en')
 }
 

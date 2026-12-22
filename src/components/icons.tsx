@@ -67,3 +67,14 @@ export const GlobeIcon = (p: P) => (
     <path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18" />
   </Icon>
 )
+
+export function AccessibilityIcon(props: SVGProps<SVGSVGElement>) {
+  return (
+    <Icon {...props}>
+      <circle cx="12" cy="4.5" r="1.5" />
+      <path d="M5 8.5c2.3.7 4.6 1 7 1s4.7-.3 7-1" />
+      <path d="M12 9.5V14" />
+      <path d="m9 21 3-7 3 7" />
+    </Icon>
+  )
+}

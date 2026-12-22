@@ -118,5 +118,18 @@
     "done": "Checked in: {{id}}",
     "pinInvalid": "Enter the staff PIN.",
     "codeInvalid": "Enter the 6-character code from the pass."
+  },
+  "display": {
+    "button": "Display",
+    "title": "Display settings",
+    "textSize": "Text size",
+    "size": {
+      "normal": "Normal",
+      "large": "Large",
+      "largest": "Largest"
+    },
+    "highContrast": "High contrast",
+    "highContrastHint": "Darker text and stronger borders.",
+    "reset": "Reset to default"
   }
 }

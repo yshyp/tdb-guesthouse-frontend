@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import { NavLink, Route, Routes } from 'react-router-dom'
+import { DisplayMenu } from './accessibility/DisplayMenu'
 import { HomeIcon } from './components/icons'
 import { LanguageSwitch } from './components/LanguageSwitch'
 import { BookingPage } from './features/booking/BookingPage'
@@ -35,7 +36,10 @@ function App() {
               </span>
               <h1 className="text-lg font-semibold tracking-tight text-slate-900 sm:text-xl">{t('app.title')}</h1>
             </div>
-            <LanguageSwitch />
+            <div className="ml-auto flex flex-wrap items-center justify-end gap-2 sm:gap-3">
+              <DisplayMenu />
+              <LanguageSwitch />
+            </div>
           </div>
           {/* Scrolls sideways on narrow screens instead of wrapping, so longer Malayalam labels never break the bar. */}
           <nav aria-label={t('nav.label')} className="-mx-1 flex overflow-x-auto">
