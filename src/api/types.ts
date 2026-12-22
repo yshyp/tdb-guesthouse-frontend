@@ -1,0 +1,60 @@
+export interface GuestHouse {
+  id: string
+  name: string
+  location: string
+}
+
+/** One room type on one night at one guest house, as the devotee sees it. */
+export interface RoomAvailability {
+  roomTypeId: string
+  name: string
+  pricePerNight: number
+  remaining: number
+  /** ISO instant. After this moment the night can no longer be booked. */
+  checkInAt: string
+}
+
+export interface BookingRequest {
+  guestHouseId: string
+  /** IST night, `YYYY-MM-DD`. */
+  date: string
+  roomTypeId: string
+  name: string
+  phone: string
+  rooms: number
+}
+
+export type BookingStatus = 'confirmed' | 'cancelled'
+
+export interface Booking {
+  id: string
+  guestHouseId: string
+  guestHouseName: string
+  date: string
+  roomTypeId: string
+  roomTypeName: string
+  name: string
+  phone: string
+  rooms: number
+  status: BookingStatus
+  checkInAt: string
+  createdAt: string
+}
+
+export type ApiErrorCode =
+  | 'NETWORK'
+  | 'NOT_FOUND'
+  | 'NOT_ENOUGH_ROOMS'
+  | 'CHECKIN_PASSED'
+  | 'INVALID_REQUEST'
+
+/** Every failure from the mock API is an ApiError, so the UI can branch on `code`. */
+export class ApiError extends Error {
+  code: ApiErrorCode
+
+  constructor(code: ApiErrorCode, message: string) {
+    super(message)
+    this.name = 'ApiError'
+    this.code = code
+  }
+}
