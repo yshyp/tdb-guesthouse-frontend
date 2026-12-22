@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { useTranslation } from 'react-i18next'
 import { EmptyState, ErrorMessage, Spinner } from '../../components/Feedback'
 import { clock } from '../../lib/clock'
 import { getErrorMessage } from '../../lib/errors'
@@ -10,9 +11,10 @@ import { useCancelBooking } from './useCancelBooking'
 const PHONE_PATTERN = /^[6-9]\d{9}$/
 
 export function MyBookingsPage() {
+  const { t } = useTranslation()
   const [phoneInput, setPhoneInput] = useState('')
   const [phone, setPhone] = useState<string | null>(null)
-  const [phoneError, setPhoneError] = useState<string | null>(null)
+  const [phoneError, setPhoneError] = useState(false)
 
   const bookingsQuery = useBookings(phone)
   const cancel = useCancelBooking(phone ?? '')
@@ -21,19 +23,21 @@ export function MyBookingsPage() {
     event.preventDefault()
     const normalized = normalizePhone(phoneInput)
     if (!PHONE_PATTERN.test(normalized)) {
-      setPhoneError('Enter a valid 10-digit Indian mobile number, for example 9876543210.')
+      setPhoneError(true)
+      document.getElementById('lookup-phone')?.focus()
       return
     }
-    setPhoneError(null)
+    setPhoneError(false)
     cancel.reset()
     setPhone(normalized)
   }
 
   return (
     <div className="space-y-6">
+      <h2 className="text-xl font-semibold">{t('bookings.heading')}</h2>
       <form onSubmit={handleSubmit} noValidate className="space-y-2">
         <label htmlFor="lookup-phone" className="block font-medium">
-          Mobile number used for booking
+          {t('bookings.phoneLabel')}
         </label>
         <div className="flex gap-2">
           <input
@@ -43,7 +47,7 @@ export function MyBookingsPage() {
             autoComplete="tel"
             value={phoneInput}
             onChange={(e) => setPhoneInput(e.target.value)}
-            aria-invalid={phoneError !== null}
+            aria-invalid={phoneError}
             aria-describedby={phoneError ? 'lookup-phone-error' : undefined}
             className="w-full rounded-md border border-slate-400 bg-white px-3 py-2 focus:outline-2 focus:outline-offset-2 focus:outline-indigo-600"
           />
@@ -51,19 +55,22 @@ export function MyBookingsPage() {
             type="submit"
             className="rounded-md bg-indigo-700 px-4 py-2 font-medium text-white hover:bg-indigo-800"
           >
-            Find bookings
+            {t('bookings.find')}
           </button>
         </div>
         {phoneError && (
           <p id="lookup-phone-error" className="text-sm font-medium text-red-800">
-            {phoneError}
+            {t('booking.fieldErrors.phoneInvalid')}
           </p>
         )}
       </form>
 
-      {cancel.isError && <ErrorMessage message={getErrorMessage(cancel.error)} />}
+      {/* Permanent live region: the error text is added to it when a cancel fails. */}
+      <div role="alert">
+        {cancel.isError && <ErrorMessage live={false} message={getErrorMessage(cancel.error)} />}
+      </div>
 
-      {bookingsQuery.isPending && phone !== null && <Spinner label="Loading your bookings…" />}
+      {bookingsQuery.isPending && phone !== null && <Spinner label={t('bookings.loading')} />}
       {bookingsQuery.isError && (
         <ErrorMessage
           message={getErrorMessage(bookingsQuery.error)}
@@ -71,7 +78,7 @@ export function MyBookingsPage() {
         />
       )}
       {bookingsQuery.isSuccess && bookingsQuery.data.length === 0 && (
-        <EmptyState title="No bookings found" hint="Check the number, or make a booking first." />
+        <EmptyState title={t('bookings.emptyTitle')} hint={t('bookings.emptyHint')} />
       )}
       {bookingsQuery.isSuccess && bookingsQuery.data.length > 0 && (
         <ul className="space-y-3">

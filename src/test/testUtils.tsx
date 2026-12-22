@@ -4,6 +4,7 @@ import type { ReactElement } from 'react'
 import { MemoryRouter } from 'react-router-dom'
 import { configureMockApi, resetMockApiConfig } from '../api/config'
 import { resetDb } from '../api/mockDb'
+import i18n from '../i18n'
 import { setClock } from '../lib/clock'
 import { createQueryClient } from '../lib/queryClient'
 
@@ -15,6 +16,8 @@ export function setupMockWorld(): void {
   setClock(TEST_NOW)
   configureMockApi({ minDelayMs: 0, maxDelayMs: 0, failureRate: 0, failAfterCommitRate: 0 })
   resetDb()
+  localStorage.clear()
+  void i18n.changeLanguage('en')
 }
 
 export function teardownMockWorld(): void {

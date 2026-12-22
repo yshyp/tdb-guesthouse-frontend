@@ -1,8 +1,11 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router-dom'
+import type { Booking } from '../../api/types'
 import { EmptyState, ErrorMessage, Spinner } from '../../components/Feedback'
+import { useLocale } from '../../i18n/useLocale'
 import { clock } from '../../lib/clock'
-import { getNights, toISTDateString } from '../../lib/dates'
+import { formatNight, getNights, toISTDateString } from '../../lib/dates'
 import { getErrorMessage } from '../../lib/errors'
 import { useGuestHouses, useRooms } from '../rooms/queries'
 import { getRoomStatus } from '../rooms/roomStatus'
@@ -11,6 +14,8 @@ import { GuestHouseSelect, NightSelect } from '../rooms/Selectors'
 import { BookingForm } from './BookingForm'
 
 export function BookingPage() {
+  const { t } = useTranslation()
+  const locale = useLocale()
   const now = clock.now()
   const nights = getNights(now)
   const guestHousesQuery = useGuestHouses()
@@ -31,6 +36,14 @@ export function BookingPage() {
   }
   const [roomTypeId, setRoomTypeId] = useState<string | null>(null)
   const [requestedRooms, setRequestedRooms] = useState(0)
+  const [confirmed, setConfirmed] = useState<Booking | null>(null)
+  const confirmationHeading = useRef<HTMLHeadingElement>(null)
+
+  // After a successful booking, move focus to the confirmation so a keyboard or
+  // screen reader user lands on the result instead of being left on a vanished button.
+  useEffect(() => {
+    if (confirmed) confirmationHeading.current?.focus()
+  }, [confirmed])
 
   const guestHouses = guestHousesQuery.data ?? []
   const ghParam = searchParams.get('gh')
@@ -52,7 +65,7 @@ export function BookingPage() {
   const selectedRoom =
     roomsQuery.data?.find((r) => r.roomTypeId === roomTypeId && getRoomStatus(r, now) === 'available') ?? null
 
-  if (guestHousesQuery.isPending) return <Spinner label="Loading guest houses…" />
+  if (guestHousesQuery.isPending) return <Spinner label={t('rooms.loadingGuestHouses')} />
   if (guestHousesQuery.isError) {
     return (
       <ErrorMessage
@@ -64,6 +77,7 @@ export function BookingPage() {
 
   return (
     <div className="space-y-6">
+      <h2 className="text-xl font-semibold">{t('booking.heading')}</h2>
       <div className="grid gap-4 sm:grid-cols-2">
         <GuestHouseSelect
           guestHouses={guestHouses}
@@ -72,6 +86,7 @@ export function BookingPage() {
             // No `replace`: each change is a history entry, so Back restores the old choice.
             updateFilters({ gh: id, night })
             setRoomTypeId(null)
+            setConfirmed(null)
           }}
         />
         <NightSelect
@@ -80,26 +95,49 @@ export function BookingPage() {
           onChange={(date) => {
             if (guestHouseId) updateFilters({ gh: guestHouseId, night: date })
             setRoomTypeId(null)
+            setConfirmed(null)
           }}
         />
       </div>
 
-      {roomsQuery.isPending && <Spinner label="Loading rooms…" />}
+      {roomsQuery.isPending && <Spinner label={t('rooms.loading')} />}
       {roomsQuery.isError && (
         <ErrorMessage message={getErrorMessage(roomsQuery.error)} onRetry={() => void roomsQuery.refetch()} />
       )}
       {roomsQuery.isSuccess && roomsQuery.data.length === 0 && (
-        <EmptyState title="No rooms for this night" hint="Try another night or guest house." />
+        <EmptyState title={t('rooms.emptyTitle')} hint={t('rooms.emptyHint')} />
       )}
       {roomsQuery.isSuccess && roomsQuery.data.length > 0 && (
-        <RoomTypeList rooms={roomsQuery.data} selectedId={selectedRoom?.roomTypeId ?? null} now={now} onSelect={setRoomTypeId}
+        <RoomTypeList rooms={roomsQuery.data} selectedId={selectedRoom?.roomTypeId ?? null} now={now} onSelect={(id) => {
+            setRoomTypeId(id)
+            setConfirmed(null)
+          }}
           requested={selectedRoom ? { roomTypeId: selectedRoom.roomTypeId, rooms: requestedRooms } : null}
         />
       )}
 
       {selectedRoom && guestHouseId && (
-        <BookingForm key={`${guestHouseId}|${night}|${selectedRoom.roomTypeId}`} guestHouseId={guestHouseId} date={night} room={selectedRoom} onRoomsChange={setRequestedRooms} />
+        <BookingForm key={`${guestHouseId}|${night}|${selectedRoom.roomTypeId}`} guestHouseId={guestHouseId} date={night} room={selectedRoom} onBooked={setConfirmed} onRoomsChange={setRequestedRooms} />
       )}
+
+      {/* A permanent live region: it is in the page before any booking, so screen readers announce what appears in it. */}
+      <div role="status">
+        {confirmed && (
+          <div className="rounded-md border border-green-700 bg-green-50 p-3 text-green-900">
+            <h3 ref={confirmationHeading} tabIndex={-1} className="font-medium">
+              {t('booking.confirmedTitle', { id: confirmed.id })}
+            </h3>
+            <p className="text-sm">
+              {t('booking.confirmedDetail', {
+                rooms: confirmed.rooms,
+                room: confirmed.roomTypeName,
+                guestHouse: confirmed.guestHouseName,
+                date: formatNight(confirmed.date, locale),
+              })}
+            </p>
+          </div>
+        )}
+      </div>
     </div>
   )
 }
