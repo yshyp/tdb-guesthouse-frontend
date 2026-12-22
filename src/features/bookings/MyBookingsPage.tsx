@@ -1,68 +1,98 @@
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { EmptyState, ErrorMessage, Spinner } from '../../components/Feedback'
+import { ErrorMessage, Spinner } from '../../components/Feedback'
 import { clock } from '../../lib/clock'
 import { getErrorMessage } from '../../lib/errors'
-import { normalizePhone } from '../booking/validation'
+import { isValidPassCode, normalizePassCode } from '../../lib/passCode'
 import { BookingRow } from './BookingRow'
-import { useBookings } from './queries'
+import { useBooking, type PassCredentials } from './queries'
 import { useCancelBooking } from './useCancelBooking'
 
-const PHONE_PATTERN = /^[6-9]\d{9}$/
+const inputClass =
+  'w-full rounded-md border border-slate-400 bg-white px-3 py-2 focus:outline-2 focus:outline-offset-2 focus:outline-indigo-600'
 
 export function MyBookingsPage() {
   const { t } = useTranslation()
-  const [phoneInput, setPhoneInput] = useState('')
-  const [phone, setPhone] = useState<string | null>(null)
-  const [phoneError, setPhoneError] = useState(false)
+  const [codeInput, setCodeInput] = useState('')
+  const [last4Input, setLast4Input] = useState('')
+  const [credentials, setCredentials] = useState<PassCredentials | null>(null)
+  const [errors, setErrors] = useState<{ code?: boolean; last4?: boolean }>({})
 
-  const bookingsQuery = useBookings(phone)
-  const cancel = useCancelBooking(phone ?? '')
+  const bookingQuery = useBooking(credentials)
+  const cancel = useCancelBooking(credentials)
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    const normalized = normalizePhone(phoneInput)
-    if (!PHONE_PATTERN.test(normalized)) {
-      setPhoneError(true)
-      document.getElementById('lookup-phone')?.focus()
+    const passCode = normalizePassCode(codeInput)
+    const phoneLast4 = last4Input.trim()
+    const found = { code: !isValidPassCode(passCode), last4: !/^\d{4}$/.test(phoneLast4) }
+    setErrors(found)
+    if (found.code || found.last4) {
+      document.getElementById(found.code ? 'lookup-code' : 'lookup-last4')?.focus()
       return
     }
-    setPhoneError(false)
     cancel.reset()
-    setPhone(normalized)
+    setCredentials({ passCode, phoneLast4 })
   }
 
   return (
     <div className="space-y-6">
       <h2 className="text-xl font-semibold">{t('bookings.heading')}</h2>
-      <form onSubmit={handleSubmit} noValidate className="space-y-2">
-        <label htmlFor="lookup-phone" className="block font-medium">
-          {t('bookings.phoneLabel')}
-        </label>
-        <div className="flex gap-2">
+      <form onSubmit={handleSubmit} noValidate className="space-y-4">
+        <p className="text-sm text-slate-700">{t('bookings.lookupHint')}</p>
+        <div>
+          <label htmlFor="lookup-code" className="mb-1 block font-medium">
+            {t('bookings.codeLabel')}
+          </label>
           <input
-            id="lookup-phone"
-            type="tel"
-            inputMode="numeric"
-            autoComplete="tel"
-            value={phoneInput}
-            onChange={(e) => setPhoneInput(e.target.value)}
-            aria-invalid={phoneError}
-            aria-describedby={phoneError ? 'lookup-phone-error' : undefined}
-            className="w-full rounded-md border border-slate-400 bg-white px-3 py-2 focus:outline-2 focus:outline-offset-2 focus:outline-indigo-600"
+            id="lookup-code"
+            type="text"
+            autoComplete="off"
+            autoCapitalize="characters"
+            spellCheck={false}
+            value={codeInput}
+            onChange={(e) => setCodeInput(e.target.value)}
+            aria-invalid={errors.code === true}
+            aria-describedby={errors.code ? 'lookup-code-hint lookup-code-error' : 'lookup-code-hint'}
+            className={`${inputClass} font-mono uppercase tracking-widest`}
           />
-          <button
-            type="submit"
-            className="rounded-md bg-indigo-700 px-4 py-2 font-medium text-white hover:bg-indigo-800"
-          >
-            {t('bookings.find')}
-          </button>
-        </div>
-        {phoneError && (
-          <p id="lookup-phone-error" className="text-sm font-medium text-red-800">
-            {t('booking.fieldErrors.phoneInvalid')}
+          <p id="lookup-code-hint" className="mt-1 text-sm text-slate-600">
+            {t('bookings.codeHint')}
           </p>
-        )}
+          {errors.code && (
+            <p id="lookup-code-error" className="mt-1 text-sm font-medium text-red-800">
+              {t('bookings.codeInvalid')}
+            </p>
+          )}
+        </div>
+        <div>
+          <label htmlFor="lookup-last4" className="mb-1 block font-medium">
+            {t('bookings.last4Label')}
+          </label>
+          <input
+            id="lookup-last4"
+            type="text"
+            inputMode="numeric"
+            autoComplete="off"
+            maxLength={4}
+            value={last4Input}
+            onChange={(e) => setLast4Input(e.target.value.replace(/\D/g, ''))}
+            aria-invalid={errors.last4 === true}
+            aria-describedby={errors.last4 ? 'lookup-last4-error' : undefined}
+            className={`${inputClass} w-32`}
+          />
+          {errors.last4 && (
+            <p id="lookup-last4-error" className="mt-1 text-sm font-medium text-red-800">
+              {t('bookings.last4Invalid')}
+            </p>
+          )}
+        </div>
+        <button
+          type="submit"
+          className="rounded-md bg-indigo-700 px-4 py-2 font-medium text-white hover:bg-indigo-800"
+        >
+          {t('bookings.find')}
+        </button>
       </form>
 
       {/* Permanent live region: the error text is added to it when a cancel fails. */}
@@ -70,26 +100,16 @@ export function MyBookingsPage() {
         {cancel.isError && <ErrorMessage live={false} message={getErrorMessage(cancel.error)} />}
       </div>
 
-      {bookingsQuery.isPending && phone !== null && <Spinner label={t('bookings.loading')} />}
-      {bookingsQuery.isError && (
+      {bookingQuery.isPending && credentials !== null && <Spinner label={t('bookings.loading')} />}
+      {bookingQuery.isError && (
         <ErrorMessage
-          message={getErrorMessage(bookingsQuery.error)}
-          onRetry={() => void bookingsQuery.refetch()}
+          message={getErrorMessage(bookingQuery.error)}
+          onRetry={() => void bookingQuery.refetch()}
         />
       )}
-      {bookingsQuery.isSuccess && bookingsQuery.data.length === 0 && (
-        <EmptyState title={t('bookings.emptyTitle')} hint={t('bookings.emptyHint')} />
-      )}
-      {bookingsQuery.isSuccess && bookingsQuery.data.length > 0 && (
-        <ul className="space-y-3">
-          {bookingsQuery.data.map((booking) => (
-            <BookingRow
-              key={booking.id}
-              booking={booking}
-              now={clock.now()}
-              onCancel={(b) => cancel.mutate(b)}
-            />
-          ))}
+      {bookingQuery.isSuccess && (
+        <ul>
+          <BookingRow booking={bookingQuery.data} now={clock.now()} onCancel={(b) => cancel.mutate(b)} />
         </ul>
       )}
     </div>

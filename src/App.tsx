@@ -3,6 +3,7 @@ import { NavLink, Route, Routes } from 'react-router-dom'
 import { LanguageSwitch } from './components/LanguageSwitch'
 import { BookingPage } from './features/booking/BookingPage'
 import { MyBookingsPage } from './features/bookings/MyBookingsPage'
+import { StaffPage } from './features/staff/StaffPage'
 
 const linkClass = ({ isActive }: { isActive: boolean }) =>
   `rounded-md px-3 py-1.5 font-medium ${
@@ -32,12 +33,16 @@ function App() {
           <NavLink to="/my-bookings" className={linkClass}>
             {t('nav.myBookings')}
           </NavLink>
+          <NavLink to="/staff" className={linkClass}>
+            {t('nav.staff')}
+          </NavLink>
         </nav>
       </header>
       <main id="main" tabIndex={-1} className="outline-none">
         <Routes>
           <Route path="/" element={<BookingPage />} />
           <Route path="/my-bookings" element={<MyBookingsPage />} />
+          <Route path="/staff" element={<StaffPage />} />
         </Routes>
       </main>
     </div>

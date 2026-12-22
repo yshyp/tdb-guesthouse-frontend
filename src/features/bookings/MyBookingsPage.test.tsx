@@ -13,7 +13,8 @@ vi.mock('../../api/mockApi', async (importOriginal) => {
   return { ...actual, cancelBooking: vi.fn(actual.cancelBooking) }
 })
 
-const PHONE = '9876543210'
+const CODE = 'KR7-4PM'
+const LAST4 = '3210'
 const tonight = toISTDateString(TEST_NOW)
 const tomorrow = addDays(tonight, 1)
 
@@ -26,10 +27,12 @@ function seedBooking(overrides: Partial<Booking> = {}): Booking {
     roomTypeId: 'deluxe',
     roomTypeName: 'Deluxe Room',
     name: 'Anil Kumar',
-    phone: PHONE,
+    phone: '9876543210',
     rooms: 2,
     status: 'confirmed',
+    passCode: CODE,
     checkInAt: `${tomorrow}T08:30:00.000Z`, // 14:00 IST
+    checkedInAt: null,
     createdAt: TEST_NOW.toISOString(),
     ...overrides,
   }
@@ -37,26 +40,25 @@ function seedBooking(overrides: Partial<Booking> = {}): Booking {
   return booking
 }
 
-async function lookUp() {
+async function lookUp(code = CODE, last4 = LAST4) {
   const user = userEvent.setup()
   renderWithProviders(<MyBookingsPage />)
-  await user.type(screen.getByLabelText('Mobile number used for booking'), PHONE)
-  await user.click(screen.getByRole('button', { name: 'Find bookings' }))
+  await user.type(screen.getByLabelText('Booking code'), code)
+  await user.type(screen.getByLabelText('Last 4 digits of your mobile number'), last4)
+  await user.click(screen.getByRole('button', { name: 'Find booking' }))
   return user
 }
 
 beforeEach(setupMockWorld)
-afterEach(() => {
+afterEach(async () => {
   teardownMockWorld()
+  const real = await vi.importActual<typeof mockApi>('../../api/mockApi')
   vi.mocked(mockApi.cancelBooking).mockReset()
-  vi.mocked(mockApi.cancelBooking).mockImplementation(
-    // restore the real implementation for the next test
-    (...args) => (vi.importActual('../../api/mockApi') as Promise<typeof mockApi>).then((m) => m.cancelBooking(...args)),
-  )
+  vi.mocked(mockApi.cancelBooking).mockImplementation(real.cancelBooking)
 })
 
-describe('My bookings', () => {
-  it('lists bookings with dates shown in IST even though the test clock is in New York', async () => {
+describe('My bookings (pass lookup)', () => {
+  it('shows the booking, its pass code and QR, with dates in IST although the test clock is New York', async () => {
     expect(new Date('2026-12-22T12:00:00Z').getTimezoneOffset()).toBe(300) // New York, not IST
     seedBooking()
     await lookUp()
@@ -65,30 +67,44 @@ describe('My bookings', () => {
     expect(within(row).getByText(/Deluxe Room/)).toBeInTheDocument()
     expect(within(row).getByText(new RegExp(formatNight(tomorrow)))).toBeInTheDocument()
     expect(within(row).getByText('Confirmed')).toBeInTheDocument()
+    expect(within(row).getByText(CODE)).toBeInTheDocument()
+    expect(within(row).getByTitle(`QR code for booking ${CODE}`)).toBeInTheDocument()
     // 08:30 UTC is 3:30 am in New York but 2:00 pm in India.
     expect(within(row).getByText(/2:00 pm IST/i)).toBeInTheDocument()
   })
 
-  it('shows an empty state when the number has no bookings', async () => {
-    await lookUp()
-    expect(await screen.findByText('No bookings found')).toBeInTheDocument()
+  it('accepts the code in lower case without the dash', async () => {
+    seedBooking()
+    await lookUp('kr74pm')
+    expect(await screen.findByText('Sannidhanam Guest House')).toBeInTheDocument()
   })
 
-  it('rejects a phone number that is not a valid mobile', async () => {
+  it('shows one error for a wrong code or wrong digits', async () => {
+    seedBooking()
+    await lookUp(CODE, '0000')
+    const message = await screen.findByText(/could not find that booking/i)
+    expect(message.closest('[role="alert"]')).not.toBeNull()
+  })
+
+  it('checks the form before asking the server, and focuses the first problem', async () => {
     const user = userEvent.setup()
     renderWithProviders(<MyBookingsPage />)
-    await user.type(screen.getByLabelText('Mobile number used for booking'), '123')
-    await user.click(screen.getByRole('button', { name: 'Find bookings' }))
-    expect(screen.getByText(/valid 10-digit/i)).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Find booking' }))
+    expect(screen.getByLabelText('Booking code')).toHaveFocus()
+    expect(screen.getByText(/6-character code/i)).toBeInTheDocument()
+    await user.type(screen.getByLabelText('Booking code'), CODE)
+    await user.type(screen.getByLabelText('Last 4 digits of your mobile number'), '12')
+    await user.click(screen.getByRole('button', { name: 'Find booking' }))
+    expect(screen.getByText('Enter exactly 4 digits.')).toBeInTheDocument()
   })
 
   it('shows Cancelled at once (optimistic) before the server answers, then keeps it', async () => {
     seedBooking()
     const gate: { release: () => void } = { release: () => {} }
     const real = await vi.importActual<typeof mockApi>('../../api/mockApi')
-    vi.mocked(mockApi.cancelBooking).mockImplementation(async (id) => {
+    vi.mocked(mockApi.cancelBooking).mockImplementation(async (code, last4) => {
       await new Promise<void>((r) => (gate.release = r))
-      return real.cancelBooking(id)
+      return real.cancelBooking(code, last4)
     })
     const user = await lookUp()
     await user.click(await screen.findByRole('button', { name: 'Cancel booking' }))
@@ -116,34 +132,18 @@ describe('My bookings', () => {
     expect(screen.queryByText('Cancelled')).not.toBeInTheDocument()
   })
 
-  it('a failed cancel does not undo another cancel that is still waiting', async () => {
-    seedBooking({ date: tomorrow })
-    seedBooking({ date: addDays(tonight, 2), checkInAt: `${addDays(tonight, 2)}T08:30:00.000Z` })
-    const real = await vi.importActual<typeof mockApi>('../../api/mockApi')
-    const gate: { release: () => void } = { release: () => {} }
-    vi.mocked(mockApi.cancelBooking).mockImplementation(async (id) => {
-      if (id === 'BK-0001') throw new ApiError('NETWORK', 'The network request failed.')
-      await new Promise<void>((r) => (gate.release = r)) // BK-0002 stays pending
-      return real.cancelBooking(id)
-    })
-    const user = await lookUp()
-    const buttons = await screen.findAllByRole('button', { name: 'Cancel booking' })
-
-    await user.click(buttons[1]!) // BK-0002: pending
-    await user.click(screen.getAllByRole('button', { name: 'Cancel booking' })[0]!) // BK-0001: fails
-
-    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent(/network request failed/i))
-    // BK-0001 is back to Confirmed, BK-0002 is still shown as Cancelled.
-    const rows = screen.getAllByRole('listitem')
-    expect(within(rows[0]!).getByText('Confirmed')).toBeInTheDocument()
-    expect(within(rows[1]!).getByText('Cancelled')).toBeInTheDocument()
-    gate.release()
-  })
-
   it('has no cancel button once check-in has passed, and says why', async () => {
     seedBooking({ date: tonight, checkInAt: '2026-12-22T03:00:00.000Z' }) // 08:30 IST; the test clock says 09:30 IST
     await lookUp()
     expect(await screen.findByText(/Cancellation closed: check-in time \(.*IST\) has passed/)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Cancel booking' })).not.toBeInTheDocument()
+  })
+
+  it('shows a checked-in pass without a cancel button', async () => {
+    seedBooking({ date: tonight, status: 'checkedIn', checkedInAt: TEST_NOW.toISOString() })
+    await lookUp()
+    expect(await screen.findByText('Checked in')).toBeInTheDocument()
+    expect(screen.getByText(/Checked in at/)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Cancel booking' })).not.toBeInTheDocument()
   })
 })

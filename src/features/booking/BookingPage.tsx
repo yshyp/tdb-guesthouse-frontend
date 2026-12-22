@@ -11,6 +11,7 @@ import { useGuestHouses, useRooms } from '../rooms/queries'
 import { getRoomStatus } from '../rooms/roomStatus'
 import { RoomTypeList } from '../rooms/RoomTypeList'
 import { GuestHouseSelect, NightSelect } from '../rooms/Selectors'
+import { PassCard } from '../bookings/PassCard'
 import { BookingForm } from './BookingForm'
 
 export function BookingPage() {
@@ -135,6 +136,7 @@ export function BookingPage() {
                 date: formatNight(confirmed.date, locale),
               })}
             </p>
+            <PassCard booking={confirmed} showNote />
           </div>
         )}
       </div>
