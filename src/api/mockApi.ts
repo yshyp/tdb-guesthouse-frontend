@@ -1,5 +1,7 @@
 import { clock } from '../lib/clock'
-import { mockApiConfig } from './config'
+import { toISTDateString } from '../lib/dates'
+import { generatePassCode, normalizePassCode } from '../lib/passCode'
+import { DEMO_STAFF_PIN, mockApiConfig } from './config'
 import { db, inventoryKey, type NightRoom } from './mockDb'
 import {
   ApiError,
@@ -145,7 +147,9 @@ export function createBooking(request: BookingRequest): Promise<Booking> {
       phone: request.phone,
       rooms: request.rooms,
       status: 'confirmed',
+      passCode: uniquePassCode(),
       checkInAt: room.checkInAt,
+      checkedInAt: null,
       createdAt: now.toISOString(),
     }
     db.bookings.push(booking)
@@ -156,20 +160,59 @@ export function createBooking(request: BookingRequest): Promise<Booking> {
   )
 }
 
-export function getBookings(phone: string): Promise<Booking[]> {
-  return simulateNetwork(() =>
-    db.bookings
-      .filter((b) => b.phone === phone)
-      .map((b) => ({ ...b }))
-      .sort((a, b) => a.date.localeCompare(b.date)),
-  )
+const MAX_FAILED_ATTEMPTS = 5
+const LOCK_MS = 30_000
+const STAFF_SESSION_MS = 30 * 60_000
+
+function uniquePassCode(): string {
+  let code = generatePassCode()
+  while (db.bookings.some((b) => b.passCode === code)) code = generatePassCode()
+  return code
 }
 
-export function cancelBooking(bookingId: string): Promise<Booking> {
+/** After too many wrong guesses the "server" refuses everything for a while, so a code cannot be brute-forced. */
+function assertNotLocked(): void {
+  if (db.lockedUntil > clock.now().getTime()) {
+    throw new ApiError('RATE_LIMITED', 'Too many wrong attempts. Please wait a little and try again.')
+  }
+}
+
+function recordFailure(): void {
+  db.failedAttempts += 1
+  if (db.failedAttempts >= MAX_FAILED_ATTEMPTS) {
+    db.failedAttempts = 0
+    db.lockedUntil = clock.now().getTime() + LOCK_MS
+  }
+}
+
+/**
+ * The pass code plus the last 4 digits of the phone are the devotee's credential:
+ * the code alone (for example seen on a shared screen) is not enough. One message
+ * for both mistakes, so an attacker learns nothing about which part was right.
+ */
+function findOwnBooking(passCode: string, phoneLast4: string): Booking {
+  assertNotLocked()
+  const code = normalizePassCode(passCode)
+  const booking = db.bookings.find((b) => b.passCode === code && b.phone.endsWith(phoneLast4) && phoneLast4.length === 4)
+  if (!booking) {
+    recordFailure()
+    throw new ApiError('NOT_FOUND', 'No booking matches that code and number.')
+  }
+  db.failedAttempts = 0
+  return booking
+}
+
+export function lookupBooking(passCode: string, phoneLast4: string): Promise<Booking> {
+  return simulateNetwork(() => ({ ...findOwnBooking(passCode, phoneLast4) }))
+}
+
+export function cancelBooking(passCode: string, phoneLast4: string): Promise<Booking> {
   return simulateNetwork(() => {
-    const booking = db.bookings.find((b) => b.id === bookingId)
-    if (!booking) throw new ApiError('NOT_FOUND', 'Booking not found.')
+    const booking = findOwnBooking(passCode, phoneLast4)
     if (booking.status === 'cancelled') return { ...booking }
+    if (booking.status === 'checkedIn') {
+      throw new ApiError('INVALID_STATE', 'This booking is already checked in.')
+    }
     if (new Date(booking.checkInAt) <= clock.now()) {
       throw new ApiError('CHECKIN_PASSED', 'Check-in time has passed; this booking can no longer be cancelled.')
     }
@@ -180,6 +223,59 @@ export function cancelBooking(bookingId: string): Promise<Booking> {
       ?.find((r) => r.roomTypeId === booking.roomTypeId)
     if (room) room.remaining += booking.rooms
     booking.status = 'cancelled'
+    return { ...booking }
+  })
+}
+
+// ---- Staff side: sign in with a PIN, then look up and check in passes. ----
+
+function requireStaff(token: string): void {
+  const expiresAt = db.staffTokens.get(token)
+  if (expiresAt === undefined || expiresAt <= clock.now().getTime()) {
+    db.staffTokens.delete(token)
+    throw new ApiError('UNAUTHORIZED', 'Please sign in again.')
+  }
+}
+
+/** Returns a session token that expires after 30 minutes. */
+export function staffSignIn(pin: string): Promise<string> {
+  return simulateNetwork(() => {
+    assertNotLocked()
+    if (pin !== DEMO_STAFF_PIN) {
+      recordFailure()
+      throw new ApiError('UNAUTHORIZED', 'That PIN is not correct.')
+    }
+    db.failedAttempts = 0
+    const token = crypto.randomUUID()
+    db.staffTokens.set(token, clock.now().getTime() + STAFF_SESSION_MS)
+    return token
+  })
+}
+
+export function staffFindBooking(token: string, passCode: string): Promise<Booking> {
+  return simulateNetwork(() => {
+    requireStaff(token)
+    const booking = db.bookings.find((b) => b.passCode === normalizePassCode(passCode))
+    if (!booking) throw new ApiError('NOT_FOUND', 'No booking has that code.')
+    return { ...booking }
+  })
+}
+
+/** Marks a pass as used. Only a confirmed booking for tonight can be checked in, and only once. */
+export function checkInBooking(token: string, passCode: string): Promise<Booking> {
+  return simulateNetwork(() => {
+    requireStaff(token)
+    const booking = db.bookings.find((b) => b.passCode === normalizePassCode(passCode))
+    if (!booking) throw new ApiError('NOT_FOUND', 'No booking has that code.')
+    if (booking.status !== 'confirmed') {
+      throw new ApiError('INVALID_STATE', 'This pass is cancelled or was already used.')
+    }
+    const now = clock.now()
+    if (booking.date !== toISTDateString(now)) {
+      throw new ApiError('INVALID_STATE', 'This pass is for a different night.')
+    }
+    booking.status = 'checkedIn'
+    booking.checkedInAt = now.toISOString()
     return { ...booking }
   })
 }

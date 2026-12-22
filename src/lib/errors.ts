@@ -15,6 +15,12 @@ export function getErrorMessage(error: unknown): string {
         return i18n.t('errors.notFound')
       case 'INVALID_REQUEST':
         return i18n.t('errors.invalid')
+      case 'UNAUTHORIZED':
+        return i18n.t('errors.unauthorized')
+      case 'RATE_LIMITED':
+        return i18n.t('errors.rateLimited')
+      case 'INVALID_STATE':
+        return i18n.t('errors.invalidState')
     }
   }
   return i18n.t('errors.generic')

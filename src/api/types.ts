@@ -29,7 +29,7 @@ export interface BookingRequest {
   idempotencyKey: string
 }
 
-export type BookingStatus = 'confirmed' | 'cancelled'
+export type BookingStatus = 'confirmed' | 'cancelled' | 'checkedIn'
 
 export interface Booking {
   id: string
@@ -42,7 +42,11 @@ export interface Booking {
   phone: string
   rooms: number
   status: BookingStatus
+  /** Short code printed on the pass and encoded in its QR, like `KR7-4PM`. */
+  passCode: string
   checkInAt: string
+  /** Set when staff scan the pass at the guest house. */
+  checkedInAt: string | null
   createdAt: string
 }
 
@@ -52,6 +56,9 @@ export type ApiErrorCode =
   | 'NOT_ENOUGH_ROOMS'
   | 'CHECKIN_PASSED'
   | 'INVALID_REQUEST'
+  | 'UNAUTHORIZED'
+  | 'RATE_LIMITED'
+  | 'INVALID_STATE'
 
 /** Every failure from the mock API is an ApiError, so the UI can branch on `code`. */
 export class ApiError extends Error {

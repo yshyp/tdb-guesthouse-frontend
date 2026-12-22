@@ -20,6 +20,11 @@ export interface Db {
   bookingCounter: number
   /** idempotency key -> the booking it created. */
   idempotency: Map<string, Booking>
+  /** Wrong-credential attempts since the last success, and when a lock ends (ms). */
+  failedAttempts: number
+  lockedUntil: number
+  /** Staff session token -> expiry (ms). */
+  staffTokens: Map<string, number>
 }
 
 interface RoomTypeDef {
@@ -124,6 +129,9 @@ export function createDb(): Db {
     bookings: [],
     bookingCounter: 0,
     idempotency: new Map(),
+    failedAttempts: 0,
+    lockedUntil: 0,
+    staffTokens: new Map(),
   }
 }
 
