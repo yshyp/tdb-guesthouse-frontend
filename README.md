@@ -65,9 +65,25 @@ npm run typecheck  # TypeScript strict check
 npm run build      # typecheck + production build
 ```
 
-Requires Node 20+.
+Requires Node 22.22+, 24.15+ or 26+ (the `engines` field in `package.json`; Vitest and jsdom need it).
 
 Failure rate of the mock API (default 20%): `VITE_MOCK_FAILURE_RATE=0 npm run dev` never fails, `VITE_MOCK_FAILURE_RATE=1 npm run dev` always fails (handy for seeing error states).
+
+### Docker
+
+```bash
+docker build -t tdb-guesthouse .
+docker run --rm -p 8080:8080 tdb-guesthouse    # then open http://localhost:8080
+```
+
+The image builds the app with Node and serves the static files with nginx, as a non-root user on port 8080. Every app route (`/my-bookings`, `/staff`, links with filters) opens the app, hashed files under `/assets/` are cached for a year, and `index.html` is never cached. For a demo where the mock API never fails, build with `--build-arg VITE_MOCK_FAILURE_RATE=0`. The development-only Outbox page is not in this production build.
+
+### Continuous integration
+
+GitHub Actions ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs on every pull request and every push to `main`:
+
+- **Checks:** typecheck, lint, tests and build, on Node 22, 24 and 26.
+- **Docker:** builds the image, starts it, and checks that each app route serves the app, that assets are cached, that a missing asset is a 404, and that the security headers are set.
 
 ## Pull requests
 
