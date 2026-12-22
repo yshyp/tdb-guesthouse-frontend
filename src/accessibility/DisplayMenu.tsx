@@ -7,8 +7,9 @@ import { useDisplaySettings } from './useDisplaySettings'
 const SAMPLE_SIZE: Record<TextSize, string> = { normal: 'text-sm', large: 'text-base', largest: 'text-lg' }
 
 /**
- * A disclosure button that opens the display settings. Escape or a click outside
- * closes it; Escape returns focus to the button. Settings apply immediately.
+ * A disclosure button that opens the display settings. Escape, a click outside, or
+ * keyboard focus moving outside closes it; Escape returns focus to the button.
+ * Settings apply immediately.
  */
 export function DisplayMenu() {
   const { t } = useTranslation()
@@ -26,15 +27,19 @@ export function DisplayMenu() {
         button.current?.focus()
       }
     }
-    function onPointerDown(event: PointerEvent) {
+    function closeIfOutside(event: Event) {
       const target = event.target as Node
       if (!panel.current?.contains(target) && !button.current?.contains(target)) setOpen(false)
     }
+    // focusin: tabbing past the panel closes it, so it never covers the element
+    // that now has focus (WCAG 2.2, 2.4.11 Focus Not Obscured).
     document.addEventListener('keydown', onKeyDown)
-    document.addEventListener('pointerdown', onPointerDown)
+    document.addEventListener('pointerdown', closeIfOutside)
+    document.addEventListener('focusin', closeIfOutside)
     return () => {
       document.removeEventListener('keydown', onKeyDown)
-      document.removeEventListener('pointerdown', onPointerDown)
+      document.removeEventListener('pointerdown', closeIfOutside)
+      document.removeEventListener('focusin', closeIfOutside)
     }
   }, [open])
 

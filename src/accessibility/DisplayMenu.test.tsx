@@ -30,6 +30,28 @@ describe('Display menu', () => {
     expect(button).toHaveFocus()
   })
 
+  it('closes when keyboard focus leaves it, so it never covers the focused element', async () => {
+    const { user, button } = await openMenu()
+    await user.tab() // text size
+    await user.tab() // high contrast
+    await user.tab() // reset
+    expect(screen.getByRole('button', { name: 'Reset to default' })).toHaveFocus()
+    expect(screen.getByRole('group', { name: 'Display settings' })).toBeInTheDocument()
+
+    await user.tab()
+    expect(screen.getByLabelText('Language')).toHaveFocus()
+    expect(screen.queryByRole('group', { name: 'Display settings' })).not.toBeInTheDocument()
+    expect(button).toHaveAttribute('aria-expanded', 'false')
+  })
+
+  it('stays open while focus moves back to the Display button', async () => {
+    const { user, button } = await openMenu()
+    await user.tab()
+    await user.tab({ shift: true })
+    expect(button).toHaveFocus()
+    expect(screen.getByRole('group', { name: 'Display settings' })).toBeInTheDocument()
+  })
+
   it('makes the text larger and remembers it', async () => {
     const { user } = await openMenu()
     expect(screen.getByRole('radio', { name: 'Normal' })).toBeChecked()
