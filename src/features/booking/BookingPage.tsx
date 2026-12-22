@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { EmptyState, ErrorMessage, Spinner } from '../../components/Feedback'
 import { clock } from '../../lib/clock'
 import { getNights, toISTDateString } from '../../lib/dates'
@@ -13,13 +14,38 @@ export function BookingPage() {
   const now = clock.now()
   const nights = getNights(now)
   const guestHousesQuery = useGuestHouses()
-  const [guestHouseChoice, setGuestHouseChoice] = useState<string | null>(null)
-  const [night, setNight] = useState(toISTDateString(now))
+  // The URL is the source of truth for the filters: /?gh=pamba&night=2026-12-23
+  const [searchParams, setSearchParams] = useSearchParams()
+
+  // Update only gh/night and keep every other param on the link.
+  function updateFilters(next: { gh: string; night: string }, replace = false) {
+    setSearchParams(
+      (prev) => {
+        const params = new URLSearchParams(prev)
+        params.set('gh', next.gh)
+        params.set('night', next.night)
+        return params
+      },
+      { replace },
+    )
+  }
   const [roomTypeId, setRoomTypeId] = useState<string | null>(null)
   const [requestedRooms, setRequestedRooms] = useState(0)
 
   const guestHouses = guestHousesQuery.data ?? []
-  const guestHouseId = guestHouseChoice ?? guestHouses[0]?.id
+  const ghParam = searchParams.get('gh')
+  const nightParam = searchParams.get('night')
+  // An unknown or missing value falls back to a default instead of breaking the page.
+  const guestHouseId = guestHouses.find((g) => g.id === ghParam)?.id ?? guestHouses[0]?.id
+  const night = nights.find((n) => n === nightParam) ?? toISTDateString(now)
+
+  // Write the fallback back into the URL with `replace`, so it adds no history entry.
+  useEffect(() => {
+    if (guestHouseId === undefined) return
+    if (ghParam !== guestHouseId || nightParam !== night) {
+      updateFilters({ gh: guestHouseId, night }, true)
+    }
+  }, [ghParam, nightParam, guestHouseId, night]) // eslint-disable-line react-hooks/exhaustive-deps
   const roomsQuery = useRooms(guestHouseId, night)
 
   // Only a room that is still bookable counts as selected.
@@ -43,7 +69,8 @@ export function BookingPage() {
           guestHouses={guestHouses}
           value={guestHouseId ?? ''}
           onChange={(id) => {
-            setGuestHouseChoice(id)
+            // No `replace`: each change is a history entry, so Back restores the old choice.
+            updateFilters({ gh: id, night })
             setRoomTypeId(null)
           }}
         />
@@ -51,7 +78,7 @@ export function BookingPage() {
           nights={nights}
           value={night}
           onChange={(date) => {
-            setNight(date)
+            if (guestHouseId) updateFilters({ gh: guestHouseId, night: date })
             setRoomTypeId(null)
           }}
         />

@@ -22,7 +22,8 @@ export function useGuestHouses() {
 export function useRooms(guestHouseId: string | undefined, date: string) {
   return useQuery({
     queryKey: roomsKey(guestHouseId ?? '', date),
-    queryFn: () => getRooms(guestHouseId ?? '', date),
+    // TanStack Query aborts `signal` when the key changes, so old requests are cancelled.
+    queryFn: ({ signal }) => getRooms(guestHouseId ?? '', date, signal),
     enabled: guestHouseId !== undefined,
     staleTime: 30_000,
   })
