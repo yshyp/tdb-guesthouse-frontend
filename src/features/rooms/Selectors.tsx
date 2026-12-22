@@ -26,7 +26,7 @@ export function GuestHouseSelect({ guestHouses, value, onChange }: GuestHouseSel
         onChange={(e) => onChange(e.target.value)}
       >
         {guestHouses.map((g) => (
-          <option key={g.id} value={g.id}>
+          <option key={g.id} value={g.id} lang="en">
             {g.name}
           </option>
         ))}
