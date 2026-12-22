@@ -9,6 +9,11 @@ export interface MockApiConfig {
   maxDelayMs: number
   /** Probability from 0 to 1 that a call fails with a network error. */
   failureRate: number
+  /**
+   * Probability that a booking is SAVED on the server but the client still gets a
+   * network error (the reply got lost). This is why retries need an idempotency key.
+   */
+  failAfterCommitRate: number
 }
 
 function readEnvFailureRate(): number | undefined {
@@ -22,6 +27,7 @@ const DEFAULTS: MockApiConfig = {
   minDelayMs: 200,
   maxDelayMs: 1500,
   failureRate: readEnvFailureRate() ?? 0.2,
+  failAfterCommitRate: 0.1,
 }
 
 export const mockApiConfig: MockApiConfig = { ...DEFAULTS }

@@ -17,8 +17,15 @@ import {
  *     the moment the "server" receives the request, like a real backend.
  * Work that throws an ApiError (e.g. NOT_ENOUGH_ROOMS) becomes a rejected Promise.
  */
-function simulateNetwork<T>(work: () => T, signal?: AbortSignal): Promise<T> {
-  const { minDelayMs, maxDelayMs, failureRate } = mockApiConfig
+interface NetworkOptions {
+  signal?: AbortSignal
+  /** Allow the "saved, but the reply was lost" failure (only for writes). */
+  mayFailAfterCommit?: boolean
+}
+
+function simulateNetwork<T>(work: () => T, options: NetworkOptions = {}): Promise<T> {
+  const { signal, mayFailAfterCommit } = options
+  const { minDelayMs, maxDelayMs, failureRate, failAfterCommitRate } = mockApiConfig
   const delay = minDelayMs + Math.random() * (maxDelayMs - minDelayMs)
 
   return new Promise<T>((resolve, reject) => {
@@ -33,7 +40,13 @@ function simulateNetwork<T>(work: () => T, signal?: AbortSignal): Promise<T> {
         return
       }
       try {
-        resolve(work())
+        const result = work()
+        if (mayFailAfterCommit && Math.random() < failAfterCommitRate) {
+          // The work above already changed the database; only the reply is lost.
+          reject(new ApiError('NETWORK', 'The network request failed.'))
+          return
+        }
+        resolve(result)
       } catch (error) {
         reject(error)
       }
@@ -77,11 +90,16 @@ export function getRooms(
   return simulateNetwork(() => {
     requireGuestHouse(guestHouseId)
     return (db.inventory.get(inventoryKey(guestHouseId, date)) ?? []).map(toAvailability)
-  }, signal)
+  }, { signal })
 }
 
 export function createBooking(request: BookingRequest): Promise<Booking> {
-  return simulateNetwork(() => {
+  return simulateNetwork(
+    () => {
+    // Same key again = a retry of a booking we already saved: return it, do not book twice.
+    const existing = db.idempotency.get(request.idempotencyKey)
+    if (existing) return { ...existing }
+
     const guestHouse = requireGuestHouse(request.guestHouseId)
     const room = db.inventory
       .get(inventoryKey(request.guestHouseId, request.date))
@@ -119,8 +137,11 @@ export function createBooking(request: BookingRequest): Promise<Booking> {
       createdAt: now.toISOString(),
     }
     db.bookings.push(booking)
+    db.idempotency.set(request.idempotencyKey, booking)
     return { ...booking }
-  })
+    },
+    { mayFailAfterCommit: true },
+  )
 }
 
 export function getBookings(phone: string): Promise<Booking[]> {
