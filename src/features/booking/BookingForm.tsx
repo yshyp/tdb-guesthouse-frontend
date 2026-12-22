@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useTranslation } from 'react-i18next'
 import type { Booking, BookingRequest, RoomAvailability } from '../../api/types'
 import { ErrorMessage } from '../../components/Feedback'
-import { formatNight } from '../../lib/dates'
 import { newIdempotencyKey } from '../../lib/idempotency'
 import { getErrorMessage } from '../../lib/errors'
 import { useCreateBooking } from './useCreateBooking'
@@ -11,18 +11,7 @@ import {
   validateBooking,
   type BookingFormErrors,
   type BookingFormValues,
-  type FieldError,
 } from './validation'
-
-const ERROR_TEXT: Record<FieldError, (remaining: number) => string> = {
-  nameRequired: () => 'Enter your name.',
-  nameTooShort: () => 'Name must be at least 2 characters.',
-  phoneRequired: () => 'Enter your mobile number.',
-  phoneInvalid: () => 'Enter a valid 10-digit Indian mobile number, for example 9876543210.',
-  roomsRequired: () => 'Enter how many rooms you need.',
-  roomsInvalid: () => 'Rooms must be a whole number of at least 1.',
-  roomsTooMany: (remaining) => `You can book at most ${maxBookable(remaining)} room(s) for this night.`,
-}
 
 const inputClass =
   'w-full rounded-md border border-slate-400 bg-white px-3 py-2 focus:outline-2 focus:outline-offset-2 focus:outline-indigo-600'
@@ -62,14 +51,16 @@ interface BookingFormProps {
   guestHouseId: string
   date: string
   room: RoomAvailability
+  /** Called with the confirmed booking after a successful submit. */
+  onBooked: (booking: Booking) => void
   /** Reports how many rooms the form currently asks for (0 when the value is not a whole number). */
   onRoomsChange: (rooms: number) => void
 }
 
-export function BookingForm({ guestHouseId, date, room, onRoomsChange }: BookingFormProps) {
+export function BookingForm({ guestHouseId, date, room, onBooked, onRoomsChange }: BookingFormProps) {
+  const { t } = useTranslation()
   const [values, setValues] = useState<BookingFormValues>({ name: '', phone: '', rooms: '1' })
   const [errors, setErrors] = useState<BookingFormErrors>({})
-  const [confirmed, setConfirmed] = useState<Booking | null>(null)
   const mutation = useCreateBooking()
   // Layer 1: a flag in a ref changes immediately, before React re-renders, so a
   // fast second click/Enter cannot slip in while the first request is running.
@@ -101,7 +92,12 @@ export function BookingForm({ guestHouseId, date, room, onRoomsChange }: Booking
     event.preventDefault()
     const found = validateBooking(values, room.remaining)
     setErrors(found)
-    if (Object.keys(found).length > 0) return
+    const firstInvalid = (['name', 'phone', 'rooms'] as const).find((field) => found[field])
+    if (firstInvalid) {
+      // Send keyboard and screen reader users straight to the first field that needs fixing.
+      document.getElementById(firstInvalid)?.focus()
+      return
+    }
 
     if (inFlight.current) return
     inFlight.current = true
@@ -123,7 +119,7 @@ export function BookingForm({ guestHouseId, date, room, onRoomsChange }: Booking
     mutation.mutate(request, {
       onSuccess: (booking) => {
         attempt.current = null // a new booking needs a new key
-        setConfirmed(booking)
+        onBooked(booking)
         // Only a success clears the form. After a failure the devotee keeps what they typed.
         setValues({ name: '', phone: '', rooms: '' })
       },
@@ -135,25 +131,15 @@ export function BookingForm({ guestHouseId, date, room, onRoomsChange }: Booking
 
   const errorText = (field: keyof BookingFormValues) => {
     const code = errors[field]
-    return code ? ERROR_TEXT[code](room.remaining) : undefined
+    return code ? t(`booking.fieldErrors.${code}`, { max: maxBookable(room.remaining) }) : undefined
   }
 
   return (
     <div className="space-y-4">
-      {confirmed && (
-        <div role="status" className="rounded-md border border-green-700 bg-green-50 p-3 text-green-900">
-          <p className="font-medium">Booking confirmed: {confirmed.id}</p>
-          <p className="text-sm">
-            {confirmed.rooms} × {confirmed.roomTypeName} at {confirmed.guestHouseName} on{' '}
-            {formatNight(confirmed.date)}.
-          </p>
-        </div>
-      )}
-
       <form onSubmit={handleSubmit} noValidate className="space-y-4">
-        <h2 className="text-lg font-semibold">Book {room.name}</h2>
+        <h3 className="text-lg font-semibold">{t('booking.formTitle', { room: room.name })}</h3>
 
-        <Field id="name" label="Full name" error={errorText('name')}>
+        <Field id="name" label={t('booking.name')} error={errorText('name')}>
           {(a11y) => (
             <input
               {...a11y}
@@ -166,7 +152,7 @@ export function BookingForm({ guestHouseId, date, room, onRoomsChange }: Booking
           )}
         </Field>
 
-        <Field id="phone" label="Mobile number" error={errorText('phone')} hint="10 digits, for example 9876543210">
+        <Field id="phone" label={t('booking.phone')} error={errorText('phone')} hint={t('booking.phoneHint')}>
           {(a11y) => (
             <input
               {...a11y}
@@ -182,15 +168,15 @@ export function BookingForm({ guestHouseId, date, room, onRoomsChange }: Booking
 
         <Field
           id="rooms"
-          label="Number of rooms"
+          label={t('booking.rooms')}
           error={errorText('rooms')}
-          hint={`${room.remaining} left, up to ${maxBookable(room.remaining)} per booking`}
+          hint={t('booking.roomsHint', { remaining: room.remaining, max: maxBookable(room.remaining) })}
         >
           {(a11y) => (
             <div className="flex gap-2">
               <button
                 type="button"
-                aria-label="Decrease rooms"
+                aria-label={t('booking.decrease')}
                 onClick={() => stepRooms(-1)}
                 className="w-11 rounded-md border border-slate-400 bg-white text-lg font-medium hover:bg-slate-100"
               >
@@ -206,7 +192,7 @@ export function BookingForm({ guestHouseId, date, room, onRoomsChange }: Booking
               />
               <button
                 type="button"
-                aria-label="Increase rooms"
+                aria-label={t('booking.increase')}
                 onClick={() => stepRooms(1)}
                 className="w-11 rounded-md border border-slate-400 bg-white text-lg font-medium hover:bg-slate-100"
               >
@@ -216,7 +202,10 @@ export function BookingForm({ guestHouseId, date, room, onRoomsChange }: Booking
           )}
         </Field>
 
-        {mutation.isError && <ErrorMessage message={getErrorMessage(mutation.error)} />}
+        {/* Always in the page, so screen readers announce text that is added to it. */}
+        <div role="alert">
+          {mutation.isError && <ErrorMessage live={false} message={getErrorMessage(mutation.error)} />}
+        </div>
 
         <button
           type="submit"
@@ -224,7 +213,7 @@ export function BookingForm({ guestHouseId, date, room, onRoomsChange }: Booking
           aria-busy={mutation.isPending}
           className="rounded-md bg-indigo-700 px-4 py-2 font-medium text-white hover:bg-indigo-800 disabled:opacity-60"
         >
-          {mutation.isPending ? 'Booking…' : 'Book now'}
+          {mutation.isPending ? t('booking.submitting') : t('booking.submit')}
         </button>
       </form>
     </div>
