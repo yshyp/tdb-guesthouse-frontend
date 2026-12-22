@@ -18,6 +18,8 @@ export interface Db {
   inventory: Map<string, NightRoom[]>
   bookings: Booking[]
   bookingCounter: number
+  /** idempotency key -> the booking it created. */
+  idempotency: Map<string, Booking>
 }
 
 interface RoomTypeDef {
@@ -121,6 +123,7 @@ export function createDb(): Db {
     inventory,
     bookings: [],
     bookingCounter: 0,
+    idempotency: new Map(),
   }
 }
 

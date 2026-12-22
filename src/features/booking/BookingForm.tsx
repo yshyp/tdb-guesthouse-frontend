@@ -1,7 +1,8 @@
-import { useEffect, useState, type FormEvent } from 'react'
-import type { Booking, RoomAvailability } from '../../api/types'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
+import type { Booking, BookingRequest, RoomAvailability } from '../../api/types'
 import { ErrorMessage } from '../../components/Feedback'
 import { formatNight } from '../../lib/dates'
+import { newIdempotencyKey } from '../../lib/idempotency'
 import { getErrorMessage } from '../../lib/errors'
 import { useCreateBooking } from './useCreateBooking'
 import {
@@ -70,6 +71,12 @@ export function BookingForm({ guestHouseId, date, room, onRoomsChange }: Booking
   const [errors, setErrors] = useState<BookingFormErrors>({})
   const [confirmed, setConfirmed] = useState<Booking | null>(null)
   const mutation = useCreateBooking()
+  // Layer 1: a flag in a ref changes immediately, before React re-renders, so a
+  // fast second click/Enter cannot slip in while the first request is running.
+  const inFlight = useRef(false)
+  // Layer 3: the idempotency key lives in a ref so a retry of the SAME booking
+  // reuses it. It is replaced when the request changes, and after success.
+  const attempt = useRef<{ fingerprint: string; key: string } | null>(null)
 
   // Tell the room list what is being requested, so it can show the count going down live.
   useEffect(() => {
@@ -96,22 +103,34 @@ export function BookingForm({ guestHouseId, date, room, onRoomsChange }: Booking
     setErrors(found)
     if (Object.keys(found).length > 0) return
 
-    mutation.mutate(
-      {
-        guestHouseId,
-        date,
-        roomTypeId: room.roomTypeId,
-        name: values.name.trim(),
-        phone: normalizePhone(values.phone),
-        rooms: Number(values.rooms),
+    if (inFlight.current) return
+    inFlight.current = true
+
+    const details = {
+      guestHouseId,
+      date,
+      roomTypeId: room.roomTypeId,
+      name: values.name.trim(),
+      phone: normalizePhone(values.phone),
+      rooms: Number(values.rooms),
+    }
+    const fingerprint = JSON.stringify(details)
+    if (attempt.current?.fingerprint !== fingerprint) {
+      attempt.current = { fingerprint, key: newIdempotencyKey() }
+    }
+    const request: BookingRequest = { ...details, idempotencyKey: attempt.current.key }
+
+    mutation.mutate(request, {
+      onSuccess: (booking) => {
+        attempt.current = null // a new booking needs a new key
+        setConfirmed(booking)
+        // Only a success clears the form. After a failure the devotee keeps what they typed.
+        setValues({ name: '', phone: '', rooms: '' })
       },
-      {
-        onSuccess: (booking) => {
-          setConfirmed(booking)
-          setValues({ name: '', phone: '', rooms: '' })
-        },
+      onSettled: () => {
+        inFlight.current = false
       },
-    )
+    })
   }
 
   const errorText = (field: keyof BookingFormValues) => {

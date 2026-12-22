@@ -13,7 +13,7 @@ export const TEST_NOW = new Date('2026-12-22T04:00:00Z')
 /** Fast, reliable network + a frozen clock + a fresh database. Call in beforeEach. */
 export function setupMockWorld(): void {
   setClock(TEST_NOW)
-  configureMockApi({ minDelayMs: 0, maxDelayMs: 0, failureRate: 0 })
+  configureMockApi({ minDelayMs: 0, maxDelayMs: 0, failureRate: 0, failAfterCommitRate: 0 })
   resetDb()
 }
 

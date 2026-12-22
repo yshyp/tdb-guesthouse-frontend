@@ -110,6 +110,7 @@ describe('BookingPage', () => {
       name: 'Other Devotee',
       phone: '9123456780',
       rooms: 7,
+      idempotencyKey: 'other-devotee',
     })
     await user.type(screen.getByLabelText('Full name'), 'Anil Kumar')
     await user.type(screen.getByLabelText('Mobile number'), '9876543210')
