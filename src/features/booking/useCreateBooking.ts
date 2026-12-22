@@ -22,5 +22,10 @@ export function useCreateBooking() {
       // ...then re-sync with the server in the background.
       void queryClient.invalidateQueries({ queryKey: key })
     },
+    // A rejection such as NOT_ENOUGH_ROOMS means our counts are out of date,
+    // so reload them and let the devotee see how many rooms are really left.
+    onError: (_error, request) => {
+      void queryClient.invalidateQueries({ queryKey: roomsKey(request.guestHouseId, request.date) })
+    },
   })
 }
