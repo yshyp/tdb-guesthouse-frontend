@@ -28,7 +28,8 @@ function App() {
         {t('app.skip')}
       </a>
       <header className="border-b border-slate-200 bg-white">
-        <div className="mx-auto max-w-5xl px-4 sm:px-6">
+        {/* relative: the Display panel is positioned against this box. */}
+        <div className="relative mx-auto max-w-5xl px-4 sm:px-6">
           <div className="flex flex-wrap items-center justify-between gap-3 py-4">
             <div className="flex items-center gap-2.5">
               <span className="grid size-9 place-items-center rounded-md bg-brand-700 text-white">
@@ -36,7 +37,7 @@ function App() {
               </span>
               <h1 className="text-lg font-semibold tracking-tight text-slate-900 sm:text-xl">{t('app.title')}</h1>
             </div>
-            <div className="ml-auto flex flex-wrap items-center justify-end gap-2 sm:gap-3">
+            <div className="ml-auto flex min-w-0 max-w-full flex-wrap items-center justify-end gap-2 sm:gap-3">
               <DisplayMenu />
               <LanguageSwitch />
             </div>

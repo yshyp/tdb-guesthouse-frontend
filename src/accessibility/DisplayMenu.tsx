@@ -38,8 +38,10 @@ export function DisplayMenu() {
     }
   }, [open])
 
+  // Not `relative`: the panel is placed against the header's own edges, so it never
+  // hangs off the screen wherever this button wraps to on a narrow phone.
   return (
-    <div className="relative">
+    <div>
       <button
         ref={button}
         type="button"
@@ -57,7 +59,7 @@ export function DisplayMenu() {
           id={`${id}-panel`}
           role="group"
           aria-labelledby={`${id}-title`}
-          className="absolute right-0 z-20 mt-2 w-80 max-w-[calc(100vw-2rem)] space-y-4 rounded-lg border border-slate-200 bg-white p-4 shadow-lg"
+          className="absolute right-4 z-20 mt-2 w-80 max-w-[calc(100%-2rem)] space-y-4 sm:right-6 sm:max-w-[calc(100%-3rem)] rounded-lg border border-slate-200 bg-white p-4 shadow-lg"
         >
           <h2 id={`${id}-title`} className="text-sm font-semibold text-slate-900">
             {t('display.title')}
@@ -65,11 +67,12 @@ export function DisplayMenu() {
 
           <fieldset>
             <legend className="mb-1.5 text-sm font-medium text-slate-800">{t('display.textSize')}</legend>
-            <div className="grid grid-cols-3 gap-1 rounded-md border border-slate-300 p-1">
+            {/* Wraps instead of squeezing, so long Malayalam labels at large text never overlap. */}
+            <div className="flex flex-wrap gap-1 rounded-md border border-slate-300 p-1">
               {TEXT_SIZES.map((size) => (
                 <label
                   key={size}
-                  className="flex cursor-pointer flex-col items-center rounded px-1 py-1.5 text-center text-xs font-medium text-slate-700 hover:bg-slate-50 has-checked:bg-brand-700 has-checked:text-white has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-brand-700"
+                  className="flex flex-1 cursor-pointer flex-col items-center whitespace-nowrap rounded px-2 py-1.5 text-center text-xs font-medium text-slate-700 hover:bg-slate-50 has-checked:bg-brand-700 has-checked:text-white has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-brand-700"
                 >
                   <input
                     type="radio"
@@ -105,7 +108,7 @@ export function DisplayMenu() {
           <button
             type="button"
             onClick={reset}
-            className="text-sm font-medium text-brand-800 underline underline-offset-2 hover:text-brand-900"
+            className="text-left text-sm font-medium text-brand-800 underline underline-offset-2 hover:text-brand-900"
           >
             {t('display.reset')}
           </button>
